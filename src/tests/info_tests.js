@@ -13,13 +13,6 @@ function info_tests() {
   var pendientes = tests.filter(function (t) { return !t.ran; }).length;
   var demorados = tests.filter(function (t) { return t.estado === "-"; }).length;
 
-  console.group("Tests info");
-  console.log("Total:", total);
-  console.log("Correctos:", correctos);
-  console.log("Fallidos:", fallidos);
-  console.log("Pendientes:", pendientes);
-  console.log("Demorados (-):", demorados);
-  console.groupEnd();
 
   return {
     total: total,

@@ -14,7 +14,6 @@ function add_commands() {
   }
 
   function comandoEjemploFn() {
-    console.log("hola desde comando");
     return "hola desde comando";
   }
 

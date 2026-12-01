@@ -1,1 +1,1 @@
-﻿console.log("hola desde comando");
+﻿// Comando de ejemplo

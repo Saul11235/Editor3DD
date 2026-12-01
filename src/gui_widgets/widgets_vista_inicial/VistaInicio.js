@@ -52,12 +52,12 @@ function VistaInicio() {
                   if (typeof abrirModeloEmbebido === "function") abrirModeloEmbebido("exA.3dd");
                 }
               }, (typeof getStr === "function") ? getStr("inicio-plantilla") : "Nuevo desde plantilla")
-            ),
-            (typeof ContinuarEditando === "function") ? ContinuarEditando() : null
+            )
           )
         )
       )
     ),
+    (typeof ContinuarEditando === "function") ? ContinuarEditando() : null,
     React.createElement("section", { className: "section" },
       React.createElement("div", { className: "container is-fluid" },
         typeof VistaArchivos3DD === "function" ? React.createElement(VistaArchivos3DD) : null
@@ -65,7 +65,6 @@ function VistaInicio() {
     ),
     React.createElement("footer", { className: "footer has-background-link has-text-white" },
       React.createElement("div", { className: "content has-text-centered" },
-        React.createElement("p", { className: "has-text-weight-bold" }, (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function" ? Kernel.vars("nombre-app") : "Editor3DD") + " v.0.1"),
         React.createElement("p", null,
           "hecho por ",
           React.createElement("a", { href: "https://edwinsaul.com", target: "_blank", rel: "noopener noreferrer", className: "has-text-white is-underlined" }, (typeof getStr === "function") ? getStr("autor") : "Edwin Saul")

@@ -2,8 +2,6 @@
 // Gestor de variables en memoria y sistema de comandos.
 // Por defecto esta vacio: las variables y comandos se registran en first_run.
 
-console.log("hola desde el kernel");
-
 // Registro compartido de comandos.
 if (typeof window !== "undefined") {
   window.CommandRegistry = window.CommandRegistry || { commands: {} };

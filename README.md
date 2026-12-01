@@ -1,6 +1,11 @@
 # Editor3DD
 
-Editor 3D web (HTML/CSS/JS) con kernel de variables y comandos, interfaz React sobre Bulma, soporte multilingue (ESP/ENG/Arabic RTL) y modulos de analisis estructural (Frame3DD) y SQL (sql.js).
+Sitio web: https://saul11235.github.io/Editor3DD/
+[![Editor3DD](https://img.shields.io/badge/-Editor3DD-black)](https://saul11235.github.io/Editor3DD/)
+[![Edwin Saul](https://img.shields.io/badge/-Edwin_Saul-red)](https://edwinsaul.com)
+
+Editor 3D web (HTML/CSS/JS) con kernel de variables y comandos, interfaz React sobre Bulma,
+soporte multilingue y modulos de analisis estructural (Frame3DD) y SQL (sql.js).
 
 ## Estructura
 

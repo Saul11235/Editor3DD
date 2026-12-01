@@ -29,12 +29,6 @@ function test_fail() {
 
   var noCompletados = crasheados.length + diferentes.length + demorados.length;
 
-  console.group("Tests fallidos");
-  console.log("Funcionan bien (OK):", correctos);
-  console.log("Crash (excepcion):", crasheados.length);
-  console.log("Valor diferente:", diferentes.length);
-  console.log("No completados (-):", demorados.length);
-  console.log("Total fallidos/no completados:", noCompletados);
 
   var detalleCrash = crasheados.map(function (t) {
     return {
@@ -69,18 +63,14 @@ function test_fail() {
   var detalles = detalleCrash.concat(detalleDiferente).concat(detalleDemorado);
 
   if (detalleCrash.length > 0) {
-    console.log("Detalle crash:", JSON.stringify(detalleCrash));
   }
 
   if (detalleDiferente.length > 0) {
-    console.log("Detalle valor diferente:", JSON.stringify(detalleDiferente));
   }
 
   if (detalleDemorado.length > 0) {
-    console.log("Detalle no completados (-):", JSON.stringify(detalleDemorado));
   }
 
-  console.groupEnd();
 
   return {
     correctos: correctos,

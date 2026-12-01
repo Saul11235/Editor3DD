@@ -1,10 +1,42 @@
-function Navbar() {
-  function toggleMenu() {
-    var burger = document.querySelector(".navbar-burger");
-    var menu = document.getElementById("navbarContent");
-    if (burger) burger.classList.toggle("is-active");
-    if (menu) menu.classList.toggle("is-active");
+function cerrarMenuNavbar() {
+  var burger = document.querySelector(".navbar-burger");
+  var menu = document.getElementById("navbarContent");
+  if (burger) burger.classList.remove("is-active");
+  if (menu) menu.classList.remove("is-active");
+}
+if (typeof window !== "undefined") window.cerrarMenuNavbar = cerrarMenuNavbar;
+
+function abrirMenuNavbar() {
+  var burger = document.querySelector(".navbar-burger");
+  var menu = document.getElementById("navbarContent");
+  if (burger) burger.classList.add("is-active");
+  if (menu) menu.classList.add("is-active");
+  setTimeout(function () {
+    var handler = function (ev) {
+      var target = ev && ev.target;
+      var dentro = false;
+      if (target && typeof target.closest === "function") {
+        if (target.closest("#navbarContent") || target.closest(".navbar-burger")) dentro = true;
+      }
+      if (!dentro) {
+        cerrarMenuNavbar();
+        document.removeEventListener("click", handler);
+      }
+    };
+    document.addEventListener("click", handler);
+  }, 0);
+}
+
+function toggleMenu() {
+  var menu = document.getElementById("navbarContent");
+  if (menu && menu.classList.contains("is-active")) {
+    cerrarMenuNavbar();
+  } else {
+    abrirMenuNavbar();
   }
+}
+
+function Navbar() {
 
   var rtl = false;
   if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {

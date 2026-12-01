@@ -73,18 +73,15 @@ function VistaArchivos3DD() {
 
   var previewsEmbebidos = embedded.map(function (nombre) { return preview(nombre, "embebido"); });
   var previewsMemoria = saved.map(function (nombre) { return preview(nombre, "memoria"); });
-  var previewsRecientes = recientes.map(function (nombre) {
-    return preview(nombre, saved.indexOf(nombre) >= 0 ? "memoria" : "embebido");
-  });
 
   return React.createElement("div", { className: "vista-archivos-3dd" },
-    React.createElement("h3", { className: "title is-5" }, (typeof getStr === "function") ? getStr("Archivos-3dd") : "Archivos 3DD"),
-    ultimo ? React.createElement("p", { className: "mb-2" }, (typeof getStr === "function" ? getStr("Ultimo-abierto") : "Ultimo abierto") + ": " + ultimo) : null,
-    React.createElement("h4", { className: "title is-6" }, (typeof getStr === "function") ? getStr("Modelos-memoria") : "En memoria"),
-    React.createElement("div", { className: "columns is-mobile is-multiline" }, previewsMemoria.length ? previewsMemoria.map(function (p) { return React.createElement("div", { key: p.key, className: "column is-6-mobile is-6-tablet is-3-desktop" }, p); }) : React.createElement("span", { className: "is-size-7" }, "Sin archivos guardados")),
-    React.createElement("h4", { className: "title is-6" }, (typeof getStr === "function") ? getStr("Recientes") : "Recientes"),
-    React.createElement("div", { className: "columns is-mobile is-multiline" }, previewsRecientes.length ? previewsRecientes.map(function (p) { return React.createElement("div", { key: p.key, className: "column is-6-mobile is-6-tablet is-3-desktop" }, p); }) : React.createElement("span", { className: "is-size-7" }, "Sin recientes")),
-    React.createElement("h4", { className: "title is-6" }, (typeof getStr === "function") ? getStr("Modelos-embebidos") : "Modelos embebidos"),
+    React.createElement("h3", { className: "title is-5 has-text-centered" }, (typeof getStr === "function") ? getStr("Archivos-3dd") : "Archivos 3DD"),
+    ultimo ? React.createElement("p", { className: "mb-2 has-text-centered" }, (typeof getStr === "function" ? getStr("Ultimo-abierto") : "Ultimo abierto") + ": " + ultimo) : null,
+    previewsMemoria.length ? React.createElement("div", null,
+      React.createElement("h4", { className: "title is-6 has-text-centered" }, (typeof getStr === "function") ? getStr("Modelos-memoria") : "En memoria"),
+      React.createElement("div", { className: "columns is-mobile is-multiline" }, previewsMemoria.map(function (p) { return React.createElement("div", { key: p.key, className: "column is-6-mobile is-6-tablet is-3-desktop" }, p); }))
+    ) : null,
+    React.createElement("h4", { className: "title is-6 has-text-centered" }, (typeof getStr === "function") ? getStr("Modelos-embebidos") : "Modelos embebidos"),
     React.createElement("div", { className: "columns is-mobile is-multiline" }, previewsEmbebidos.map(function (p) { return React.createElement("div", { key: p.key, className: "column is-6-mobile is-6-tablet is-3-desktop" }, p); }))
   );
 }

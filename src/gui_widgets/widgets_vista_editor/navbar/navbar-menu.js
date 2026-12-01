@@ -29,12 +29,25 @@ function NavbarMenu(tituloMenu, items) {
         } else if (comando && typeof kernel === "function") {
           kernel(comando);
         }
+        if (typeof window !== "undefined" && window.innerWidth < 1024 && typeof window.cerrarMenuNavbar === "function") {
+          window.cerrarMenuNavbar();
+        }
       }
     }, itemLabel);
   });
 
   return cr("div", { className: "navbar-item has-dropdown is-hoverable", dir: rtl ? "rtl" : "ltr" },
-    cr("a", { className: "navbar-link" }, label),
+    cr("a", {
+      className: "navbar-link",
+      href: "#",
+      onClick: function (e) {
+        if (e && typeof e.preventDefault === "function") e.preventDefault();
+        var parent = (e && e.currentTarget) ? e.currentTarget.parentElement : null;
+        if (parent && typeof parent.classList !== "undefined") {
+          parent.classList.toggle("is-active");
+        }
+      }
+    }, label),
     cr("div", { className: "navbar-dropdown" }, children)
   );
 }

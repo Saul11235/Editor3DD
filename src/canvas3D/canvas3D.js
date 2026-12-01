@@ -23,6 +23,8 @@ function Canvas3D(container, opciones) {
   this.radio = (typeof opciones.radio === "number") ? opciones.radio : 5;
   this.camara = opciones.camara || this._calcularCamara();
   this.rotando = false;
+  this.paneando = false;
+  this.modoPan = false;
   this.ultimoMouse = null;
 
   this.wrapper = document.createElement("div");
@@ -53,6 +55,7 @@ function Canvas3D(container, opciones) {
   this.animacion = null;
   this._crearContenedoresWidgets();
   this._bindEventos();
+  this._bindRedimension();
   this.limpiar();
 }
 
@@ -122,33 +125,130 @@ Canvas3D.prototype._bindEventos = function () {
     e.preventDefault();
     self._mostrarMenuContextual(e.offsetX, e.offsetY);
   });
+  this.canvas.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    if (e.deltaY < 0) {
+      self.acercar();
+    } else if (e.deltaY > 0) {
+      self.alejar();
+    }
+  }, { passive: false });
   this.canvas.addEventListener("mousedown", function (e) {
     if (e.button === 0) {
-      self.rotando = true;
-      self.ultimoMouse = { x: e.offsetX, y: e.offsetY };
       self.canvas.focus();
+      self.ultimoMouse = { x: e.offsetX, y: e.offsetY };
+      if (self.modoPan) {
+        self.paneando = true;
+      } else {
+        self.rotando = true;
+      }
       e.preventDefault();
     }
   });
   this.canvas.addEventListener("mousemove", function (e) {
-    if (!self.rotando || !self.ultimoMouse) return;
+    if (!self.ultimoMouse) return;
     var dx = e.offsetX - self.ultimoMouse.x;
     var dy = e.offsetY - self.ultimoMouse.y;
     self.ultimoMouse = { x: e.offsetX, y: e.offsetY };
-    self.theta += dx * 0.01;
-    self.phi += dy * 0.01;
-    if (self.phi < 0.1) self.phi = 0.1;
-    if (self.phi > Math.PI - 0.1) self.phi = Math.PI - 0.1;
-    self._actualizarCamara();
-    self.renderizar();
+    if (self.rotando) {
+      self.theta += dx * 0.01;
+      self.phi += dy * 0.01;
+      if (self.phi < 0.1) self.phi = 0.1;
+      if (self.phi > Math.PI - 0.1) self.phi = Math.PI - 0.1;
+      self._actualizarCamara();
+      self.renderizar();
+    } else if (self.paneando) {
+      self.panear(dx, dy);
+    }
   });
   this.canvas.addEventListener("mouseup", function () {
     self.rotando = false;
+    self.paneando = false;
     self.ultimoMouse = null;
   });
   this.canvas.addEventListener("mouseleave", function () {
     self.rotando = false;
+    self.paneando = false;
     self.ultimoMouse = null;
+  });
+
+  function touchPos(touch) {
+    var rect = self.canvas.getBoundingClientRect();
+    return { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+  }
+  function distanciaTouch(t1, t2) {
+    var dx = t1.clientX - t2.clientX;
+    var dy = t1.clientY - t2.clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  this.canvas.addEventListener("touchstart", function (e) {
+    e.preventDefault();
+    if (e.touches.length === 1) {
+      self.ultimoMouse = touchPos(e.touches[0]);
+      self.canvas.focus();
+      if (self.modoPan) {
+        self.paneando = true;
+      } else {
+        self.rotando = true;
+      }
+    } else if (e.touches.length === 2) {
+      self.rotando = false;
+      self.paneando = false;
+      self.ultimoMouse = null;
+      self._pinch = { distancia: distanciaTouch(e.touches[0], e.touches[1]), zoom: self.zoom };
+    }
+  }, { passive: false });
+
+  this.canvas.addEventListener("touchmove", function (e) {
+    e.preventDefault();
+    if (e.touches.length === 1 && self.ultimoMouse) {
+      var p = touchPos(e.touches[0]);
+      var dx = p.x - self.ultimoMouse.x;
+      var dy = p.y - self.ultimoMouse.y;
+      self.ultimoMouse = p;
+      if (self.rotando) {
+        self.theta += dx * 0.01;
+        self.phi += dy * 0.01;
+        if (self.phi < 0.1) self.phi = 0.1;
+        if (self.phi > Math.PI - 0.1) self.phi = Math.PI - 0.1;
+        self._actualizarCamara();
+        self.renderizar();
+      } else if (self.paneando) {
+        self.panear(dx, dy);
+      }
+    } else if (e.touches.length === 2 && self._pinch) {
+      var d = distanciaTouch(e.touches[0], e.touches[1]);
+      if (self._pinch.distancia > 0) {
+        var escala = d / self._pinch.distancia;
+        self.zoom = Math.max(0.1, self._pinch.zoom * escala);
+        self.renderizar();
+      }
+    }
+  }, { passive: false });
+
+  this.canvas.addEventListener("touchend", function (e) {
+    e.preventDefault();
+    if (e.touches.length === 0) {
+      self.rotando = false;
+      self.paneando = false;
+      self.ultimoMouse = null;
+      self._pinch = null;
+    } else if (e.touches.length === 1) {
+      self._pinch = null;
+      self.ultimoMouse = touchPos(e.touches[0]);
+      if (self.modoPan) {
+        self.paneando = true;
+      } else {
+        self.rotando = true;
+      }
+    }
+  }, { passive: false });
+
+  this.canvas.addEventListener("touchcancel", function () {
+    self.rotando = false;
+    self.ultimoMouse = null;
+    self._pinch = null;
   });
 };
 
@@ -172,7 +272,7 @@ Canvas3D.prototype._mostrarMenuContextual = function (x, y) {
   this.menuContextual.forEach(function (item) {
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = item.label;
+    btn.textContent = item.etiqueta || item.label || "";
     btn.style.display = "block";
     btn.style.width = "100%";
     btn.style.border = "0";
@@ -252,8 +352,11 @@ Canvas3D.prototype.textosVisibles = function () {
 };
 
 Canvas3D.prototype.establecerVista = function (modo) {
-  if (modo === "ortogonal" || modo === "perspectiva") {
-    this.vista = modo;
+  var m = String(modo || "").toLowerCase();
+  if (m === "ortogonal" || m === "ortho" || m === "ortografica") m = "ortogonal";
+  if (m === "perspectiva" || m === "conico" || m === "conica" || m === "perspective") m = "perspectiva";
+  if (m === "ortogonal" || m === "perspectiva") {
+    this.vista = m;
     this.renderizar();
     return true;
   }
@@ -261,6 +364,7 @@ Canvas3D.prototype.establecerVista = function (modo) {
 };
 Canvas3D.prototype.acercar = function (factor) {
   factor = (typeof factor === "number" && factor > 1) ? factor : 1.2;
+  this.zoom *= factor;
   if (this.zoom < 0.1) this.zoom = 0.1;
   this.renderizar();
   return this.zoom;
@@ -349,6 +453,39 @@ Canvas3D.prototype.animar = function (desplazamientos, duracion) {
     requestAnimationFrame(step);
   } else {
     setTimeout(step, 16);
+  }
+};
+
+Canvas3D.prototype.redimensionar = function () {
+  if (!this.container || !this.canvas) return;
+  var w = this.container.clientWidth;
+  var h = this.container.clientHeight;
+  if (w < 50) w = this.ancho || 320;
+  if (h < 50) h = this.alto || 240;
+  if (w === this.canvas.width && h === this.canvas.height) return;
+  this.ancho = w;
+  this.alto = h;
+  this.canvas.width = w;
+  this.canvas.height = h;
+  if (this.wrapper) {
+    this.wrapper.style.width = w + "px";
+    this.wrapper.style.height = h + "px";
+  }
+  this.renderizar();
+};
+
+Canvas3D.prototype._bindRedimension = function () {
+  var self = this;
+  if (typeof ResizeObserver !== "undefined" && this.container) {
+    try {
+      this._resizeObserver = new ResizeObserver(function () { self.redimensionar(); });
+      this._resizeObserver.observe(this.container);
+    } catch (e) {}
+  }
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    this._onWindowResize = function () { self.redimensionar(); };
+    window.addEventListener("resize", this._onWindowResize);
+    window.addEventListener("orientationchange", this._onWindowResize);
   }
 };
 
@@ -522,7 +659,7 @@ Canvas3D.prototype.agregarAtajo = function (tecla, fn) {
 
 Canvas3D.prototype.agregarOpcionContextual = function (etiqueta, fn) {
   if (typeof etiqueta !== "string" || typeof fn !== "function") return false;
-  this.menuContextual.push({ etiqueta: etiqueta, fn: fn });
+  this.menuContextual.push({ etiqueta: etiqueta, label: etiqueta, fn: fn });
   return true;
 };
 

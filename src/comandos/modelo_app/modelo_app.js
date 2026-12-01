@@ -401,6 +401,9 @@ function abrirModeloPorNombre(nombre, code, tipo) {
     modelo = null;
   }
 
+  if (modelo) {
+    return true;
+  }
   if (typeof document === "undefined" || typeof ReactDOM === "undefined") return null;
   var container = document.createElement("div");
   document.body.appendChild(container);
