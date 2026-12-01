@@ -1,0 +1,2 @@
+// NO MANIPULAR DIRECTAMENTE, USAR LOS SCRIPTS
+const color = {"meta": {"codes": ["oscuro", "claro"], "names": ["Oscuro", "Claro"], "rtl": [1, 1], "preferred": 0}, "entries": {"data1": ["oscuro", "claro"], "data2": ["Oscuro", "Claro"], "data3": ["1", "1"], "fondo": ["#1e1e2e", "#f5f5f5"], "nodo": ["#f9e2af", "#1e66f5"], "elemento": ["#cdd6f4", "#4c4f69"], "apoyo": ["#a6e3a1", "#40a02b"], "carga": ["#f38ba8", "#d20f39"], "desplazamiento": ["#89dceb", "#179299"], "fondo_vista": ["#11111b", "#e6e9ef"], "texto": ["#cdd6f4", "#4c4f69"], "seleccion": ["#89b4fa", "#1e66f5"]}};

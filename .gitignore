@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.swp
+*.png
+test_DOM/renders/
+test_DOM/logs.json
+Editor3DD_dev.html

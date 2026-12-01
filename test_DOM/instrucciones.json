@@ -1,0 +1,53 @@
+{
+  "url": "http://localhost:8000/Editor3DD.html",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "delay_ms": 300,
+  "steps": [
+    {
+      "action": "wait",
+      "ms": 1000
+    },
+    {
+      "action": "slide",
+      "x1": 10,
+      "y1": 10,
+      "x2": 80,
+      "y2": 80,
+      "steps": 8
+    },
+    {
+      "action": "gesture",
+      "type": "swipe_right",
+      "x": 120,
+      "y": 200
+    },
+    {
+      "action": "scroll",
+      "dx": 0,
+      "dy": 120
+    },
+    {
+      "action": "render",
+      "type": "png"
+    },
+    {
+      "action": "getDOM",
+      "type": "html"
+    },
+    {
+      "action": "js",
+      "code": "ejecutar_tests();"
+    },
+    {
+      "action": "wait",
+      "ms": 3000
+    },
+    {
+      "action": "js",
+      "code": "return test_fail();"
+    }
+  ]
+}

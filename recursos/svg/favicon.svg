@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="80"
+   height="80"
+   viewBox="0 0 80 80"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
+   sodipodi:docname="favicon.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#4b56e6"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="px"
+     inkscape:zoom="3.7185184"
+     inkscape:cx="28.909363"
+     inkscape:cy="27.161355"
+     inkscape:window-width="1280"
+     inkscape:window-height="729"
+     inkscape:window-x="-8"
+     inkscape:window-y="-8"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1"
+     showgrid="false">
+    <inkscape:grid
+       id="grid1"
+       units="px"
+       originx="0"
+       originy="0"
+       spacingx="1"
+       spacingy="1"
+       empcolor="#0099e5"
+       empopacity="0.30196078"
+       color="#0099e5"
+       opacity="0.14901961"
+       empspacing="5"
+       enabled="true"
+       visible="false" />
+  </sodipodi:namedview>
+  <defs
+     id="defs1" />
+  <g
+     inkscape:label="Capa 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <rect
+       style="fill:#000080;stroke:none;stroke-width:0;stroke-dasharray:none;stroke-opacity:1"
+       id="rect4"
+       width="80"
+       height="80"
+       x="0"
+       y="0"
+       ry="20"
+       rx="20" />
+    <g
+       id="g1"
+       transform="matrix(3.9499179,0,0,4.1460781,72.98307,-62.1842)"
+       style="font-weight:bold;font-size:26.6667px;line-height:1.5;font-family:'Liberation Sans';-inkscape-font-specification:'Liberation Sans Bold';text-align:center;letter-spacing:-1.81px;text-anchor:middle;white-space:pre;inline-size:102.511;fill:#ffffff;stroke:#25ed25;stroke-width:4.15748" />
+    <g
+       id="g2"
+       transform="matrix(0.91326117,0,0,0.91326117,1.2110075,10.061704)">
+      <rect
+         style="fill:#ffffff;stroke-width:4.15748"
+         id="rect1"
+         width="13"
+         height="3"
+         x="15"
+         y="56" />
+      <g
+         id="g3"
+         transform="translate(-9.67e-4)">
+        <path
+           id="rect1-1"
+           style="fill:#ffffff;stroke:#ffffff;stroke-width:3.94192;stroke-dasharray:none;stroke-opacity:1"
+           d="M 28.999706,7.9993366 25.999212,24.000544 23.000857,39.999612 20.000363,56.00082 h -5.00011 v 2.998355 H 28.000967 V 56.00082 h -6.000988 l 3.000494,-16.001208 1.313117,-6.999726 h 43.997973 l -1.310978,6.999726 -3.000494,16.001208 h -5.500548 v 2.998355 H 73.500256 V 56.00082 H 67.999708 L 71.000201,39.999612 74.000695,24.000544 76.99905,7.9993366 H 74.999434 30.999322 Z m 1.625356,1.9996162 H 74.625174 L 71.99894,24.000544 70.687962,31.00027 H 26.68785 l 1.313117,-6.999726 z" />
+        <path
+           id="rect2-1"
+           style="fill:#ffffff;stroke:#ffffff;stroke-width:3.48132;stroke-dasharray:none;stroke-opacity:1"
+           d="m 14.730273,1.7922691 -0.838597,0.9297193 5.028,5.5862794 H 3.0006622 V 10.169698 H 18.919676 l -5.028,5.58628 0.838597,0.929718 6.703403,-7.4477089 z" />
+      </g>
+      <rect
+         style="fill:none;stroke:none;stroke-width:3.94192;stroke-dasharray:none;stroke-opacity:1"
+         id="rect3"
+         width="27.27667"
+         height="14.249174"
+         x="0.64493465"
+         y="-9.0463743" />
+    </g>
+    <g
+       id="text2"
+       style="font-style:italic;font-weight:bold;font-size:43.9033px;line-height:1.5;font-family:'Liberation Sans';-inkscape-font-specification:'Liberation Sans Bold Italic';text-align:center;letter-spacing:-2.97995px;text-anchor:middle;fill:#ffffff;stroke-width:6.84479"
+       aria-label="Editor 3DD" />
+  </g>
+</svg>

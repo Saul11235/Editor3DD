@@ -1,0 +1,3153 @@
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<title>Manual de usuario de Frame3DD</title>
+
+<META NAME="Description" CONTENT=" Software libre para el análisis estructural estático y dinámico de pórticos tridimensionales con rigidez elástica y geométrica. Escrito en ANSI C.  
+El código fuente incluye: análisis de pórticos, descomposición LDL', descomposición LU, iteración de subespacio, iteración de Stodola, comprobación de autovalores de Sturm,
+Condensación estática, Condensación dinámica de Paz, Condensación de Paz.
+Condensación modal, interfaz con Matlab.
+Interfaz con Matlab.
+Salida gráfica y animación de formas modales mediante Gnuplot.">
+
+<META NAME="Keywords" CONTENT="Frame3DD, dinámica estructural, análisis estructural, análisis de pórticos, pórticos 3D, cerchas 3D, software de análisis estructural, rigidez geométrica, matriz de rigidez geométrica, análisis modal, software de análisis modal, dinámica estructural, software de dinámica estructural, descomposición LDL, descomposición LU, iteración de subespacio, Gnuplot, Matlab, Octave, Henri Gavin, Duke">
+
+<style>
+h1 {font: bold x-large sans-serif}
+h2 {font: bold x-large sans-serif}
+h3 {font: bold large sans-serif}
+h4 {font: bold small sans-serif}
+li, td, p {font: normal small sans-serif}
+div.eq {font-style:italic; width:100%; text-align:center; margin-top: 6pt; margin-bottom: 6pt}
+div.note {width: 60em; border: solid 2pt gray; background-color: #FFFFEE; padding:10px; margin-top: 6pt; margin-bottom: 6pt; font: normal small sans-serif }
+pre {background-color: #FFF4C4}
+span.f3dd {color: #0000FF; font-weight: bold}
+iframe {background-color: #000000; margin-top: 5px; margin-bottom: 5px, border:0}
+</style>
+
+<body>
+
+<img src="img/psoe.jpg" height="100" align="left" border="0">
+<font face="Arial, Helvetica, sans-serif" size="4">
+<nobr><b>
+Manual de usuario y referencia de <a href="http://frame3dd.sourceforge.net/">Frame3DD: A Structural Frame Analysis Program</a></b>
+</nobr><br></font>
+<a href="http://cee.duke.edu/">
+Departamento de Ingeniería Civil y Ambiental</a><br>
+<a href="http://pratt.duke.edu/">
+Edmund T. Pratt School of Engineering</a><br>
+<a href="http://www.duke.edu/">
+Duke University</a> - Box 90287,
+<a href="http://www.durham-nc.com/"> Durham</a>,
+<a href="http://www.visitnc.com/"> NC</a> 27708-0287</nobr></br>
+</font>
+
+<i>
+
+<font face="Verdana, Arial, Helvetica, sans-serif" size="2">
+Henri P. Gavin, Ph.D., P.E., </font></i>
+
+<hr>
+<h1>Frame3DD versión 0.20140514+ </h1>
+<!-- iframe src="version.html" width="250" height="30" style="border:solid 1pt grey"></iframe -->
+
+<!-- <h4>DESCRIPTION </h4> -->
+<p><b>Frame3DD</b> es un programa para el análisis estructural estático y dinámico de pórticos y cerchas bidimensionales y tridimensionales con rigidez elástica y geométrica.
+</p>
+<!-- 3D frames , 3D frames , 3D frames , 3D frames , 3D frames , 3D frames  -->
+
+
+<p><b>Frame3DD</b> preferiblemente se ejecuta desde el
+<a href="http://en.wikipedia.org/wiki/Windows_command_line">símbolo del sistema</a> (Windows)
+o el <a href="http://en.wikipedia.org/wiki/Unix_shell">shell</a> (Linux), el <a href="http://www.macdevcenter.com/pub/a/mac/2001/12/14/terminal_one.html">Terminal</a> (OS X),
+o <a href="http://en.wikipedia.org/wiki/Apple_X11">xterm</a> (Linux u OS X), como sigue, cambiando los nombres de fichero si hace falta:
+</p>
+<pre>
+frame3dd inputfile.3dd outputfile.txt
+</pre>
+</p>
+
+<!-- 3D frames , 3D frames , 3D frames , 3D frames , 3D frames , 3D frames  -->
+
+
+<p><b>Frame3DD</b> lee un <b>fichero de datos de entrada</b> de texto plano, que contiene las coordenadas de los nodos, la geometría de los elementos de pórtico, los módulos de los materiales, los nodos fijos, los desplazamientos impuestos, la información de las cargas y, opcionalmente, la información de masas si se va a realizar un análisis modal.
+<!-- (The Input Data file is not a Matlab file.   Values are not input using Matlab matrix notation with square brackets.)-->
+</p>
+
+<!-- 3D frames , 3D frames , 3D frames , 3D frames , 3D frames , 3D frames  -->
+
+
+<p><b>Frame3DD</b> añade los resultados a un <b>fichero de datos de salida</b> de texto plano.
+Los resultados del análisis más reciente
+se añaden al <b>final</b> del fichero de datos de salida.
+Cada sección de los datos de salida indica la fecha y la hora del análisis,
+recapitula la información de entrada, da los desplazamientos de los nodos en coordenadas globales, las fuerzas en los extremos de los elementos en coordenadas locales, las reacciones en coordenadas globales, y las frecuencias naturales y las formas modales en coordenadas globales.
+</p>
+
+<p><b>Frame3DD</b> escribe un fichero de guion
+<a href="http://www.gnuplot.info/">gnuplot</a>
+que sirve para ver los pórticos deformados y las formas modales dinámicas.
+Si los datos de salida se escriben en un fichero llamado <b>MyResultsA.out</b>,
+el guion de gnuplot se escribe en un fichero llamado <b>MyResultsA.plt</b>.
+La salida gráfica puede verse arrancando gnuplot y escribiendo:
+<b> load 'MyResultsA.plt'</b>.
+</p>
+
+<p><b>Frame3DD</b> puede considerar varios casos de carga estática en un solo análisis.
+Para cada caso de carga estática, hay ficheros de datos de salida independientes que listan, a lo largo de cada elemento de pórtico, el axil interno, los cortantes, el momento torsor y los momentos flectores.
+</p>
+
+<p><b>Frame3DD</b> puede opcionalmente comunicarse con Matlab y con programas de hoja de cálculo.
+</p>
+
+<p><b>Frame3DD</b> es <b>software libre de código abierto</b>; puede redistribuirlo y/o modificarlo bajo los
+términos de la Licencia Pública General de GNU (GPL) publicada por la
+<a href="http://www.fsf.org/">Free Software Foundation</a>.
+El software se distribuye esperando que sea útil, pero sin garantía alguna; ni siquiera con la garantía implícita de comercialidad o idoneidad para un fin concreto. Consulte <a href="../LICENSE.txt">LICENSE.txt</a> para el detalle.
+<b>Frame3DD</b> se desarrolla con el editor de texto libre y abierto
+<a href="http://www.vim.org/"><b>vim</b></a> y el compilador
+<a href="http://gcc.gnu.org/"><b>gcc</b></a>.
+</p>
+
+<p><b>Frame3DD</b> tuvo una interfaz gratuita de <a href="http://www.sketchup.com/"><b>Sketchup</b></a> disponible
+<a href="http://sketchucation.com/forums/viewtopic.php?t=46405">aquí</a>.
+
+<p>Si <b>Frame3DD</b> le resulta útil, considere hacer
+una donación a la entidad benéfica de vim,
+<a href="http://iccf-holland.org/">iccf-holland</a>, que proporciona educación
+y atención sanitaria a niños necesitados de Uganda.
+</p>
+<!--
+Free software for static and dynamic structural analysis of 2D
+and 3D frames and trusses with elastic and geometric stiffness.
+Computes the static deflections, reactions, internal element
+forces, natural frequencies, mode shapes and modal participation
+factors of two- and three- dimensional elastic structures using
+direct stiffness and mass assembly.  Written in  C.  Source code
+includes: frame analysis, LDL' decomposition, LU decomposition,
+Newton-Raphson iteration, sub-space iteration, Stodola iteration,
+Sturm eigenvalue check, and Static Condensation, Dynamic Guyan Reduction,
+Dynamic Condensation, Modal Condensation.
+Graphical output and mode shape animation
+via <a href="http://www.gnuplot.info/">gnuplot</a> version 4.6.
+<hr>
+<h4>SYNOPSIS </h4>
+       frame3dd  <Input Data file>  <Output Data file>
+<hr>
+-->
+
+<h2>Contenido</h2>
+
+<ol>
+<li><a href="#starting">Primeros pasos</a>
+<li><a href="#iodata"/>Datos de entrada y datos de salida</a>
+<li><a href="#installrun"/>Cómo instalar y ejecutar Frame3DD</a>
+<ol>
+  <li><a href="#runlinux"/>Linux</a>
+  <li><a href="#runosx"/>Mac OS X</a>
+  <li><a href="#runwindows"/>Windows</a>
+</ol>
+<li><a href="#Matlab">Interfaz con Matlab</a>
+<li><a href="#CSV">Interfaz con hojas de cálculo</a>
+<li><a href="#FrameEd">FrameEd</a>
+<li><a href="#structuralmodeling">Modelado estructural</a>
+<li><a href="#numerical">Detalles numéricos</a>
+<li><a href="#InputData">Formato de los datos de entrada</a>
+<li><a href="#Variables">Definiciones de las variables</a>
+<li><a href="#commandline">Opciones de la línea de órdenes</a>
+<li><a href="#sourcecode">Código fuente</a>
+<li><a href="#exitcodes">Índice de códigos de salida</a>
+<li><a href="#enhancements">Mejoras previstas para versiones futuras</a>
+<li><a href="#acknowledgments">Agradecimientos</a>
+<li><a href="#references">Referencias</a>
+</ol>
+
+
+<a name="starting"><h2>1. Primeros pasos</h2>
+<ol>
+<li>Lea el Manual de usuario y referencia (este fichero).
+<li>
+<!-- a href="https://sourceforge.net/projects/frame3dd/files/"-->
+<!-- a href="https://sourceforge.net/projects/frame3dd/files/latest/download?source=files" -->
+<a href="http://sourceforge.net/project/platformdownload.php?group_id=221386" -->
+Descargue</a>
+Frame3DD y guarde la carpeta Frame3DD en su Escritorio (más detalles más abajo).
+<li>Opcionalmente, obtenga una copia de gnuplot para su sistema operativo (más detalles más abajo).
+<li>Abra una ventana de terminal, vaya al directorio Frame3DD y ejecute el programa sobre uno de los ejemplos usando una orden como ...
+<pre>
+cd ~/Desktop/Frame3DD
+frame3dd  examples/exE.3dd  examples/exE.out
+</pre>
+<li>Abra el fichero de datos de salida con un <a href="http://en.wikipedia.org/wiki/Vim_(text_editor)">buen editor de texto</a> y consulte los datos de salida.
+<li>Represe la configuración estructural, la forma deformada de la estructura y las formas modales, arrancando <a href="http://www.gnuplot.info/">gnuplot</a> y escribiendo
+<pre>
+     gnuplot>   cd 'Desktop/Frame3DD/examples'
+     gnuplot>   load 'exE.plt'
+</pre>
+Observe una serie de gráficas pulsando la tecla Return (o Intro) entre gráficas.
+<br>
+Si se realizó un análisis dinámico, disfrutable de una animación de las formas modales seleccionadas.<br>
+Continúe pulsando la tecla Return (o Intro) hasta que se muestre la última gráfica.
+</ol>
+
+<a name="iodata"/><h2>2. Datos de entrada y datos de salida</h2>
+
+<p>
+El <b>fichero de datos de entrada</b> es un fichero de texto plano y debe ajustarse al formato
+<a href="#InputData">descrito más abajo</a>.
+En <a href="http://frame3dd.sourceforge.net/">http://frame3dd.sourceforge.net/</a> se dan varios ejemplos. Al escribir sus propios ficheros de datos de entrada, tenga en cuenta los siguientes puntos:</p>
+
+<ul>
+<li>Los comentarios pueden colocarse en cualquier parte del fichero y son útiles para organizar los datos de entrada.
+<br>
+Un comentario comienza con uno de los siguientes tres caracteres <b># % ?</b> y continúa hasta el final de la línea.
+<li>Todas las comas y todos los puntos y comas de los datos de entrada se ignoran.
+<li>Los números en coma flotante deben introducirse como 1.234 1234 o 1.234e3.
+<li>Las expresiones aritméticas tales como 1.234*10^3 o 6*sin(pi/2) <b>no</b> están permitidas
+en los datos de entrada (salvo que se utilice la <a href="#Matlab">interfaz con Matlab</a>).
+</ul>
+
+
+<p>
+Para escribir su propio fichero de datos de entrada, puede resultar útil empezar con un ejemplo que se parezca al sistema que desea analizar. Compare cuidadosamente la salida gráfica del ejemplo, el fichero de datos de entrada, el fichero de datos de salida
+y el <a href="#InputData"><b>formato de los datos de entrada</b></a>, con las <a href="#Variables"><b>definiciones de las variables</b></a> al final de esta página.
+</p>
+<p>
+Puede editar los ficheros de datos de entrada usando un buen editor de texto
+(<a href="http://www.vim.org/others.php">vim/evim/gvim</a>,
+ <a href="http://www.gnome.org/projects/gedit/">gedit</a>,
+ <a href="http://www.jedit.org/index.php">jEdit</a>,
+ <a href="http://www.nano-editor.org/">nano</a>,
+<!-- <a href="http://www.barebones.com/products/textwrangler/">TextWrangler (OS X)</a>, -->
+<!-- 
+ <a href="http://emacsformacosx.com/">Emacs for OS X</a>, 
+ <a href="http://code.google.com/p/macvim/">vim/evim/gvim for OS X</a>. 
+ <a href="http://www.apple.com/support/mac101/work/23/">TextEdit (OS X)</a>,
+-->
+ <a href="http://notepad-plus.sourceforge.net/uk/site.htm">NotePad++ (Windows)</a>,
+<!--
+ <a href="ftp://ftp.vim.org/pub/vim/pc/gvim72.exe">vim/evim/gvim (Windows)</a>, 
+ <a href="http://www.pcshareware.com/anotepad.htm">Notepad (Windows)</a>
+-->
+etc.),
+usando la interfaz con Matlab, o usando programas de hoja de cálculo
+(<a href="http://docs.google.com/">GoogleDocs</a>,
+ <a href="http://www.libreoffice.org/">LibreOffice</a>, 
+ <a href="http://projects.gnome.org/gnumeric/">Gnumeric</a>, o Excel).
+</p>
+<p>
+Los detalles acerca de la interfaz con Matlab de Frame3DD están <a href="#Matlab">aquí</a>.<br>
+Los detalles acerca de la interfaz con hojas de cálculo de Frame3DD están <a href="#CSV">aquí</a>.<br>
+</p>
+<p>
+Puede que necesite varios intentos para dejar los datos de entrada correctamente.
+Frame3DD comprueba los datos de entrada en busca de errores y, siempre que es posible,
+muestra mensajes de diagnóstico descriptivos cuando encuentra errores.   
+</p>
+
+<!-- <div class=note> 
+<b>Note:</b> 
+-->
+<p>
+<b>Frame3DD</b> genera varios <b>ficheros de salida adicionales</b> que se usan para representar los pórticos deformados.  
+Por defecto, estos ficheros de salida se envían a una carpeta temporal. 
+En OS X, Linux y Unix, la ubicación de esta carpeta es por defecto el directorio <b>/tmp</b>.
+En Windows, la ubicación de esta carpeta es por defecto <b>C:\WINDOWS\Temp</b>.  
+<!--
+or the user's <b>Local Settings\Temp</b> (XP) or <b>AppData\Local\Temp</b> (Vista).  
+-->
+Si desea que sus ficheros de salida se envíen a otra ubicación, puede fijar la <a href="http://en.wikipedia.org/wiki/Environment_variable">variable de entorno</a> <b>Frame3DD</b> con la ruta de su
+directorio temporal de salida deseado (instrucciones más abajo).
+Entonces los ficheros de salida adicionales aparecerán en la carpeta que haya especificado.
+</p>
+<!-- </div> -->
+
+<a name="installrun"/><h2>3. Cómo instalar y ejecutar Frame3DD</h2>
+
+<p>
+Los programas ejecutables compilados se actualizan con cierta regularidad.  
+Hay paquetes de instalación de Frame3DD disponibles para descargar para Linux,
+para OS X y para Windows, en forma de archivo .ZIP.
+Este archivo .ZIP de instalación incluye:
+<ul>
+<li> Una copia de la licencia GPL (LICENSE.txt)
+<li> Programas ejecutables (frame3dd) para Linux, OS X y Windows
+<li> Este manual, (doc/user-manual.html) 
+<li> Algo de información general (README.txt)
+<li> Algunos problemas específicos de Windows (README-win32.txt)
+<li> El código de la interfaz con Matlab (matlab/)
+<li> Un resumen de las actualizaciones recientes del programa (ChangeLog.txt)
+<li> Un conjunto de ficheros de datos de entrada de ejemplo (examples/)
+<li> El código fuente completo (src/)
+</ul>
+</p>
+
+<p>
+Un instalador independiente para Windows incluye un módulo visualizador de Microstran para Frame3DD.
+</p>
+   
+<p>
+El sello de fecha al principio del manual corresponde a la fecha de publicación del código.
+</p>
+
+<a name="runlinux"/><h3>3.1 Linux</h3>
+
+<p>
+Puede instalar Frame3DD desde el archivo .ZIP 
+o puede compilar Frame3DD a partir del código fuente.
+Las siguientes instrucciones instalan Frame3DD en el <b>Escritorio</b>, pero pueden sustituirse otros directorios si así lo desea.  
+</p>
+
+<h4>3.1.1 Instalar Frame3DD desde el archivo .ZIP para Linux</h4>
+
+<ol>
+<li>
+<!-- a href="https://sourceforge.net/projects/frame3dd/files/"-->
+<!-- a href="https://sourceforge.net/projects/frame3dd/files/latest/download?source=files" -->
+<a href="http://sourceforge.net/project/platformdownload.php?group_id=221386">
+Descargue</a>
+el archivo .ZIP de Frame3DD (Frame3DD_versión.zip) y guárdelo en su <b>Escritorio</b>.<br>
+Si el archivo .ZIP no se ha descomprimido automáticamente,
+haga doble clic en el icono para extraerlo en su <b>Escritorio</b>.
+<li>
+<b><i>Recomendado</i></b><br>
+Ponga el directorio <b>Frame3DD</b> en su variable de entorno PATH y defina la ubicación de <b>FRAME3DD_OUTDIR</b>.<br>
+Para hacerlo, haga doble clic en el icono <b>Inicio</b> de la carpeta personal y seleccione <b>Ver > Mostrar archivos ocultos</b><br><br>
+
+<ul>
+<li>Si tiene un fichero llamado <b>~/.profile</b> en su carpeta personal,
+ábralo con un doble clic.
+Copie y pegue las diez líneas siguientes al principio de <b>~/.profile</b>
+<pre>
+# para Frame3DD ... http://frame3dd.sourceforge.net/
+# anadir el directorio del ejecutable Frame3DD al path
+export PATH=$PATH:$HOME/Desktop/Frame3DD/linux/ 
+# crear un directorio de salida de Frame3DD
+if [ ! -d /tmp/frame3dd_temp_$USER ]; then
+    mkdir /tmp/frame3dd_temp_$USER
+    echo "creating /tmp/frame3dd_temp_$USER for Frame3DD"
+fi
+# especificar el directorio de salida de Frame3DD
+export FRAME3DD_OUTDIR=/tmp/frame3dd_temp_$USER
+</pre>
+... guarde y salga del editor.
+
+<li>Si tiene un fichero llamado <b>~/.login</b> en su carpeta personal,
+ábralo con un doble clic.
+Copie y pegue las diez líneas siguientes al principio de <b>~/.login</b>
+<pre>
+# para Frame3DD ... http://frame3dd.sourceforge.net/
+# anadir el directorio del ejecutable Frame3DD al path
+set path = ( $path $home/Desktop/Frame3DD/linux )
+# crear un directorio de salida de Frame3DD
+if ( ! -d /tmp/frame3dd_temp_$user ) then
+    mkdir /tmp/frame3dd_temp_$user
+    echo "creating /tmp/frame3dd_temp_$user for Frame3DD"
+endif
+# especificar el directorio de salida de Frame3DD
+setenv FRAME3DD_OUTDIR /tmp/frame3dd_temp_$user
+</pre>
+... guarde y salga del editor.   <br>.
+
+<li> Abra una ventana de Terminal. (Haga clic derecho en una zona libre del Escritorio y seleccione <b>Abrir Terminal</b>), y escriba:
+<pre>
+source ~/.profile   # si ha editado ~/.profile 
+source ~/.login     # si ha editado ~/.login  
+</pre>
+</ul>
+</ol>
+
+<h4>3.1.2 Ejecutar Frame3DD en Linux</h4>
+
+<ol>
+<li> Abra una ventana de Terminal. (Haga clic derecho en una zona libre del Escritorio y seleccione <b>Abrir Terminal</b>.) <br>
+Cambie al directorio que contiene los ficheros de ejemplo de Frame3DD y ejecute un ejemplo, como sigue.
+<pre>
+cd  ~/Desktop/Frame3DD
+frame3dd  examples/exE.3dd  examples/exE.out                      
+</pre>
+En la Terminal aparecerá algo de información del proceso, y
+los resultados de su análisis de Frame3DD se habrán añadido al final del fichero de datos de salida <b>examples/exE.out</b>.
+Los ficheros de datos que se usan sobre todo para dibujar se guardan en el directorio <b>/tmp/frame3dd_temp_$USER</b>.
+<li>       Puede ver los ficheros de datos de salida y editar los de entrada con un buen editor de texto
+(<a href="http://www.vim.org/others.php">vim/evim/gvim</a>,
+ <a href="http://www.gnome.org/projects/gedit/">gedit</a>,
+ <a href="http://www.nano-editor.org/">nano</a>),
+o con un programa de hoja de cálculo
+(<a href="http://docs.google.com/">GoogleDocs</a>,
+ <a href="http://www.libreoffice.org/">LibreOffice</a>,
+ <a href="http://projects.gnome.org/gnumeric/">Gnumeric</a>).  Por ejemplo,
+para leer o editar el fichero de datos de entrada.   Haga doble clic en el icono <b>Inicio</b> del Escritorio, navegue hasta el directorio de sus ficheros de datos, haga clic derecho
+en el fichero de datos y seleccione el editor que prefiera.
+Los editores de texto
+ <a href="http://www.vim.org/others.php">vim/evim/gvim</a>,
+ <a href="http://www.gnome.org/projects/gedit/">gedit</a> y
+ <a href="http://www.nano-editor.org/">nano</a>
+ deberían estar ya instalados;
+ no debería hacer falta instalar ningún otro editor.
+Hay tres tutoriales de vim/evim/gvim <a href="http://www.jerrywang.net/vi/">aquí</a>,
+<a href="http://thomer.com/vi/vi.html">aquí</a> y
+<a href="http://www.duke.edu/~hpgavin/vi.html">aquí</a>.
+
+<li>Continúe ejecutando sus propios análisis de <b>Frame3DD</b> con una orden como ...
+<pre>
+frame3dd  examples/MyFrame.3dd  examples/MyResultsA.out
+</pre>
+(dentro de una ventana de Terminal).  
+<!-- <li> You may wish to delete all the files in the temporary file directory (c:\temp) after you have finished your analyses.  -->
+</ol>
+
+
+<h4>3.1.3 Dibujar los resultados con <a href="http://www.gnuplot.info/">gnuplot</a> en Linux </h4>
+
+<ol>
+<li> Gnuplot suele venir preinstalado en los sistemas Linux.
+Si no lo está, puede instalarlo, sólo si tiene privilegios de root, con una orden como ... <tt> sudo apt-get install gnuplot </tt> ... o usando el gestor de paquetes gráfico instalado en su sistema.
+
+<li>Cambie al directorio de Frame3DD y arranque gnuplot en la Terminal con la orden:
+<pre>
+cd ~/Desktop/Frame3DD/examples
+gnuplot
+</pre>
+<li>Cambie de directorio para representar las gráficas de su estructura usando gnuplot con una orden como ...
+<pre>
+      gnuplot>  load 'MyResultsA.plt'
+</pre>
+donde <b>MyResultsA.out</b> es el nombre del fichero de datos de salida
+indicado al ejecutar Frame3DD.
+<li>Pulse la tecla 'Return' en la ventana de la Terminal para ver la secuencia de gráficos
+y animaciones hasta que vuelva a aparecer el indicador <b>gnuplot></b>.
+O pulse <b>CTRL-C</b> para detener los gráficos en el gráfico actual.
+<li> Al examinar gráficos de estructuras 3D con gnuplot, resulta cómodo usar la rueda del ratón para acercar, desplazar y mover la imagen.
+<pre>
+      zoom                           :  mantener Alt + rueda   ... o ...    mantener pulsado el botón de la rueda y arrastrar izquierda-derecha
+      pan                            :  mantener el botón izquierdo del ratón + arrastrar el ratón  ... o ...   tecla de flecha (arriba, abajo, izquierda, derecha)  ... o ... shift + tecla de flecha
+      shift X                        :  mantener shift + rueda
+      shift Y                        :  rueda
+      shift Z                        :  mantener shift + mantener la rueda del ratón + arrastrar arriba-abajo
+      autoscale                      :  la tecla 'a'
+      toggle border                  :  la tecla 'b'
+      toggle grid                    :  la tecla 'g'
+      toggle mouse functions on/off  :  la tecla 'm'
+      undo shift                     :  la tecla 'u'
+</pre>
+<li> Para guardar el gráfico actual como fichero PostScript en el directorio Frame3DD/examples, use el guion <b>saveplot</b> incluido en el directorio Frame3DD/examples.
+<pre>
+     gnuplot>  load 'saveplot'
+     gnuplot>  !cp my-plot.ps PlotFileA.ps
+</pre>
+<li>Cuando termine con sus gráficas, puede salir de gnuplot escribiendo  ...
+<pre>
+     gnuplot>  quit
+</pre>
+</ol>
+
+<h4>3.1.4 Compilar Frame3DD a partir del código fuente para Unix o Linux</h4>
+
+<p>
+<!--
+For Linux and Unix we currently only provide source-code tarball; you must
+build the software yourself.
+-->
+Las siguientes instrucciones funcionan en Ubuntu 8.10 - 14.04
+y deberían funcionar con pequeños cambios en cualquier otro sistema Linux o Unix reciente.
+Hay dos opciones para compilar en Linux:
+</p>
+
+<ol>
+<li> Compilar usando <b>make:</b>
+<ol>
+<li> Abra una ventana de Terminal,
+(Haga clic derecho en una zona libre del Escritorio y seleccione <b>Abrir Terminal</b>.)
+y compile el código
+<pre>
+cd ~/Desktop/Frame3DD/src/
+make
+mv frame3dd ../linux/
+</pre>
+</ol>
+<li> Compilar usando SCONS: 
+<ol>
+<li>Asegúrese de tener Python, SCons y GCC instalados en su sistema. 
+En sistemas basados en Debian debería bastar con 
+<pre>
+sudo apt-get install build-essential scons
+</pre>
+<li>Si desea compilar el visualizador de Microstran, asegúrese de que el paquete
+<tt>libsoqt-dev4</tt> esté instalado en su sistema.
+<pre>
+sudo apt-get install libsoqt-dev4
+</pre>
+<!--
+<a href="http://sourceforge.net/project/platformdownload.php?group_id=221386">Download</a>
+Download</a> the Frame3DD source-code tarball (frame3dd-VERSION.tar.bz2)
+and save it in your home directory.
+-->
+
+<li>Abra una Terminal, descomprima el código fuente, entre en el directorio del código fuente
+y compile el código, como sigue:
+<pre>
+tar jxvf frame3dd-VERSION.tar.bz2
+cd frame3dd-VERSION
+scons
+</pre>
+<li>
+Si tiene privilegios de root, instale <b>build/frame3dd</b> en <b>/usr/local/bin/</b> ...
+<pre>
+sudo scons install
+</pre>
+o puede instalar frame3dd en otro directorio del sistema si lo prefiere, 
+como, por ejemplo, ...
+<pre>
+sudo scons install INSTALL_PREFIX=/usr/local/bin/
+</pre>
+<li>Si no tiene privilegios de root, puede ejecutar Frame3dd directamente desde el árbol de compilación:
+<pre>
+export LD_LIBRARY_PATH=~/frame3dd-VERSION/build
+export PATH=$PATH:~/frame3dd-VERSION/build
+</pre>
+</ol>
+</ol>
+
+<a name="runosx"/><h3>3.2 Mac OS X</h3>
+<!-- 
+<div class="note"><b>Note:</b> The following binary downloads have not been updated
+for some time and may give you problems. You may have more success trying to build
+from source following the instructions for Linux or Unix.</div>
+-->
+
+
+<p>
+Para OS X en un procesador Intel, puede instalar Frame3DD desde el archivo .ZIP
+o compilarlo a partir del código fuente.
+Las siguientes instrucciones instalan Frame3DD en el <b>Escritorio</b>, pero pueden sustituirse por otros directorios si se desea.
+</p>
+
+<h4> 3.2.1 Instalar Frame3DD desde el archivo .ZIP para OS X</h4>
+
+<ol>
+<li>
+<!-- a href="https://sourceforge.net/projects/frame3dd/files/" -->
+<!-- a href="https://sourceforge.net/projects/frame3dd/files/latest/download?source=files" -->
+<a href="http://sourceforge.net/project/platformdownload.php?group_id=221386">
+Descargue</a>
+el archivo .ZIP de Frame3DD (Frame3DD_versión.zip) y guárdelo en su <b>Escritorio</b>.<br>
+Si el archivo .ZIP no se ha descomprimido automáticamente,
+simplemente arrastre el icono de la carpeta <b>Frame3DD</b> a su <b>Escritorio</b>.
+<li><b><i>Opcional</i></b><br>
+Descargue la interfaz de <b>Sketchup</b> para <b>Frame3DD</b>, disponible
+<a href="http://sketchucation.com/forums/viewtopic.php?t=46405">aquí</a>.
+<li><b><i>Recomendado</i></b><br>
+Ponga el directorio <b>Frame3DD</b> en su variable de entorno PATH y defina la ubicación de <b>FRAME3DD_OUTDIR</b>.<br>
+<ul>
+<li> Abra su fichero <b>~/.profile</b> ...
+abra una ventana de Terminal (<b>Aplicaciones > Utilidades > X11</b> o <b>Aplicaciones > Utilidades > Terminal</b>)
+y escriba:
+<pre>
+touch ~/.profile
+open  -a  TextEdit  ~/.profile
+</pre>
+<li> Copie y pegue las diez líneas siguientes al principio de su fichero <b>~/.profile</b> ...
+<pre>
+# para Frame3DD ... http://frame3dd.sourceforge.net/
+# anadir el directorio del ejecutable Frame3DD al path
+export PATH=$PATH:$HOME/Desktop/Frame3DD/osx/
+# crear un directorio de salida de Frame3DD
+if [ ! -d /tmp/frame3dd_temp_$USER ]; then
+    mkdir /tmp/frame3dd_temp_$USER
+    echo "creating /tmp/frame3dd_temp_$USER for Frame3DD"
+fi
+# especificar el directorio de salida de Frame3DD
+export FRAME3DD_OUTDIR=/tmp/frame3dd_temp_$USER
+</pre>
+<li> Guarde y cierre <b>TextEdit</b> y, en la Terminal, escriba:
+<pre>
+source ~/.profile
+</pre>
+</ul>
+</ol>
+
+<h4> 3.2.2 Ejecutar Frame3DD en OS X</h4>
+
+<ol>
+<li> Abra una ventana de Terminal (<b>Aplicaciones > Utilidades > X11</b> o <b>Aplicaciones > Utilidades > Terminal</b>),
+cambie al directorio de los ficheros de ejemplo y ejecute un ejemplo.
+<pre>
+cd  ~/Desktop/Frame3DD   
+frame3dd  examples/exE.3dd  examples/exE.out        
+</pre>
+En la Terminal aparecerá algo de información del proceso, y
+los resultados de su análisis de Frame3DD se habrán añadido al final del
+fichero de datos de salida <b>examples/exE.out</b>. Los ficheros de datos que se usan sobre todo para dibujar se guardan en el directorio <b>/tmp/frame3dd_temp_$USER</b>.
+
+<li>     Puede ver los ficheros de datos de salida y editar los de entrada con un buen editor de texto
+(<a href="http://code.google.com/p/macvim/">vim/evim/gvim</a>,
+ <a href="http://www.gnome.org/projects/gedit/">gedit</a>,
+ <a href="http://www.jedit.org/index.php">jEdit</a>),
+o con un programa de hoja de cálculo
+(<a href="http://docs.google.com/">GoogleDocs</a>,
+ <a href="http://www.libreoffice.org/">LibreOffice</a>).<br>
+Hay tres tutoriales de vim/evim/gvim <a href="http://www.jerrywang.net/vi/">aquí</a>,
+ <a href="http://thomer.com/vi/vi.html">aquí</a> y
+ <a href="http://www.duke.edu/~hpgavin/vi.html">aquí</a>.
+Si usa el TextEdit de Apple,
+asegúrese de estar en modo Texto simple  ...  [MAYÚS] [MANZANA] [T] ...  o ...   <b>Formato > Convertir en texto simple </b> ... <br>
+<li>
+Continúe ejecutando sus propios análisis de <b>Frame3DD</b> con una orden como ...
+
+<pre>
+frame3dd  examples/MyFrame.3dd  examples/MyResultsA.out
+</pre>
+(dentro de una ventana de Terminal).
+</ol>
+
+<h4>3.2.3 Dibujar los resultados con <a href="http://www.gnuplot.info/">gnuplot</a> en OS X</h4>
+<!--
+<p>
+For a version of gnuplot for OS X-Intel, or for a version with mouse-scrolling and panning features,
+install <a href="http://www.apple.com/macosx/features/x11/">X11</a> and <a href="http://developer.apple.com/tools/">Apple Development Tools</a>, and then <a href="http://maba.wordpress.com/2006/08/02/scientific-plotting-on-mac-os-x-using-gnuplot-and-plot/">compile gnuplot from sources</a>.
+</p>
+-->
+
+
+<p>
+<b>Instalar <a href="http://www.gnuplot.info/">gnuplot</a> para OS X</b>
+</p>
+
+<p>
+Desde la cuenta de Administrador de su Mac, instale primero Xcode, luego MacPorts y por último gnuplot.
+<ol>
+<li>Instale <a href="https://developer.apple.com/xcode/">Xcode</a>,
+<!-- join ADC to create an account, log in, and then click on <b>Downloads > Developer Tools</b>, and browse for the version of Xcode for your version of OS X.<br> 
+For OS X <b>10.4</b> Tiger, install Xcode <b>2.5</b> Developer Tools<br>
+For OS X <b>10.5</b> Leopard, install Xcode <b>3.1.4</b> Developer Tools<br>
+For OS X <b>10.6</b> Snow Leopard, install Xcode <b>3.2.1</b> Developer Tools<br> -->
+Asegúrese de que la opción "Unix Development" esté seleccionada si instala Xcode 3.1.4 o 3.2.1.
+<li> Para instalar MacPorts
+para su versión de OS X (10.4 Tiger, 10.5 Leopard o 10.6 Snow Leopard),
+siga <a href="http://www.macports.org/install.php#pkg">
+estas instrucciones</a>.
+<li> Para instalar gnuplot, abra una ventana de Terminal y escriba:
+<pre>
+sudo port install gnuplot
+</pre>
+Si está es su primera instalación de un paquete de MacPorts, tardará varios minutos en completarse.
+</ol>
+</p>
+<!--
+<li>        Test that gnuplot works.
+         Open a Terminal window (Applications > Utilities > Terminal) and 
+<pre>
+gnuplot
+     gnuplot>  plot sin(x)
+     gnuplot>  quit
+</pre>
+-->
+
+
+<p>
+<b>Ejecutar <a href="http://www.gnuplot.info/">gnuplot</a> en OS X</b>
+</p>
+
+<p>
+<ol>
+<li>        Visualice la salida de su análisis de <b>Frame3DD</b>.
+Abra una ventana de Terminal (Aplicaciones > Utilidades X11, o Aplicaciones > Utilidades > Terminal) y ...
+<pre>
+cd ~/Desktop/Frame3DD/examples
+gnuplot
+     gnuplot>  load 'MyResultsA.plt'
+</pre>
+donde <b>MyResultsA.out</b> es el nombre del fichero de datos de salida indicado
+al ejecutar frame3dd.
+<li>Pulse la tecla 'Return' en la ventana de la Terminal para ver la secuencia de gráficos
+y animaciones hasta que vuelva a aparecer el indicador <b>gnuplot></b>.
+<li> Al examinar gráficos de estructuras 3D con gnuplot, resulta cómodo usar la rueda del ratón para acercar, desplazar y mover la imagen.
+<pre>
+      zoom                           :  mantener command + rueda   ... o ...    mantener pulsado el botón de la rueda y arrastrar izquierda-derecha
+      pan                            :  mantener el botón izquierdo del ratón + arrastrar el ratón  ... o ...   tecla de flecha (arriba, abajo, izquierda, derecha)  ... o ... shift + tecla de flecha
+      shift X                        :  mantener shift + rueda
+      shift Y                        :  rueda
+      shift Z                        :  mantener shift + mantener la rueda del ratón + arrastrar arriba-abajo
+      autoscale                      :  la tecla 'a'
+      toggle border                  :  la tecla 'b'
+      toggle grid                    :  la tecla 'g'
+      toggle mouse functions on/off  :  la tecla 'm'
+      undo shift                     :  la tecla 'u'
+</pre>
+<li> Para guardar el gráfico actual como fichero PDF en el directorio Frame3DD/examples, use el guion <b>saveplot_osx</b> incluido en el directorio Frame3DD/examples.
+<pre>
+     gnuplot>  load 'saveplot_osx'
+     gnuplot>  !cp my-plot.pdf PlotFileA.pdf
+</pre>
+<li>Cuando termine con sus gráficas, puede salir de gnuplot escribiendo  ...
+<pre>
+     gnuplot>  quit
+</pre>
+</ol>
+</p>
+
+
+<h4> 3.2.4 Compilar Frame3DD a partir del código fuente para OS X</h4>
+
+<ol>
+<li>Instale <a href="https://developer.apple.com/xcode/">Xcode</a>.
+<li> Compile e instale el código, como sigue:
+<pre>
+    cd ~/Desktop/Frame3DD/src/
+    make
+    mv frame3dd ../osx/
+</pre>
+</ol>
+
+
+<a name="runwindows"/><h3>3.3 Windows</h3>
+
+<p>
+Para Microsoft Windows,
+puede instalar Frame3DD desde el archivo .ZIP
+<!-- (recommended), you may use a binary installer (which is currently out of date), -->
+o compilarlo a partir del código fuente.
+Las siguientes instrucciones instalan Frame3DD en el <b>Escritorio</b>, pero pueden sustituirse por otros directorios si se desea.
+</p>
+
+<h4> 3.3.1 Instalar Frame3DD desde el archivo .ZIP para Windows</h4>
+
+<ol>
+<li> <a href="http://sourceforge.net/project/platformdownload.php?group_id=221386">
+Descargue</a> el archivo .ZIP de Frame3DD (Frame3DD_versión_win32.zip) y guárdelo en su <b>Escritorio</b>.<br>
+Si el archivo .ZIP no se ha descomprimido automáticamente,
+simplemente arrastre el icono de la carpeta <b>Frame3DD</b> a su <b>Escritorio</b>.
+<li><b><i>Opcional</i></b><br>
+Descargue la interfaz de <b>Sketchup</b> para <b>Frame3DD</b>, ahora disponible <a href="http://sketchucation.com/forums/viewtopic.php?t=46405">aquí</a>.
+<li> <b><i>Recomendado</i></b><br>
+Ponga el directorio <b>Frame3DD</b> en su variable PATH y defina las
+variables de entorno <b>PATH</b> y <b>FRAME3DD_OUTDIR</b>.<br>
+Para hacerlo,
+<b> haga clic derecho en Mi PC > Propiedades > Opciones avanzadas > Variables de entorno</b><br>
+Defina una variable de usuario nueva <b>PATH</b>
+con el valor <b>%HOMEPATH%\Desktop\Frame3DD\windows</b></br>
+Defina una variable de usuario nueva <b>FRAME3DD_OUTDIR</b>
+con el valor <b>%HOMEPATH%\Desktop\Frame3DD\temp</b></br>
+(La carpeta <b>Desktop\Frame3DD\temp</b> debería existir ya.)<br>
+Si la necesita, hay información detallada sobre cómo definir variables de entorno en Windows <a href="http://vlaurie.com/computers2/Articles/environment.htm">aquí</a>.
+<li> <b><i>Recomendado</i></b><br>
+Instale
+<a href="https://github.com/adoxa/ansicon/downloads/">
+ansicon</a>, un programa de consola de Windows que muestra el texto en color.<br>
+Descargue y extraiga el
+<a href="https://github.com/adoxa/ansicon/downloads/">
+archivo .ZIP de ansicon</a> y copie la carpeta <b>x86</b>
+en la carpeta <b>Desktop\Frame3DD\</b>.  <br>
+ Cree un acceso directo desde <b>Desktop\Frame3DD\x86\ansicon</b> al <b>Escritorio</b>.
+</ol>
+
+<h4> 3.3.2 Ejecutar Frame3DD en Windows</h4>
+
+<ol>
+<li> Vaya a la carpeta <b>Escritorio > Frame3DD</b>,
+haga doble clic en el icono de la aplicación <b>frame3dd</b> e
+introduzca el nombre del fichero de datos de entrada y del fichero de datos de salida cuando se le pida, como sigue:
+<pre>
+Please enter the  input data file name:  examples/exE.3dd
+Please enter the output data file name:  examples/exE.out
+</pre>
+
+
+Como alternativa, puede abrir una
+"<a href="http://www.bleepingcomputer.com/tutorials/tutorial76.html#intro">ventana de símbolo del sistema</a>"
+<!-- <a href="http://en.wikipedia.org/wiki/Windows_command_line">Command Prompt</a> window -->
+(<b>Inicio > Todos los programas > Accesorios > Símbolo del sistema</b>),
+o una ventana de
+<a href="https://github.com/adoxa/aansicon/downloads/">ansicon</a>.<br>
+Cambie al directorio de los ficheros de ejemplo y ejecute un ejemplo, como sigue:
+<pre>
+chdir %HOMEPATH%\Desktop\Frame3DD
+frame3dd  examples/exE.3dd  examples/exE.out
+</pre>
+Los resultados de su análisis de Frame3DD se habrán añadido al final del fichero de datos de salida <b>examples/exE.out</b>.
+Los ficheros de datos que se usan sobre todo para dibujar se guardan en la carpeta <b>Desktop\Frame3DD\temp</b>.
+
+<li>       Puede ver los ficheros de datos de salida y editar los de entrada
+con un buen editor de texto
+(<a href="http://www.vim.org/others.php">vim/evim/gvim</a>,
+ <a href="http://www.gnome.org/projects/gedit/">gedit</a>,
+ <a href="http://www.jedit.org/index.php">jEdit</a>,
+ <a href="http://notepad-plus.sourceforge.net/uk/site.htm">NotePad++</a>),
+ <a href="http://en.wikipedia.org/wiki/Notepad_(Windows)">NotePad</a>,
+o con un programa de hoja de cálculo
+(<a href="http://docs.google.com/">GoogleDocs</a>,
+ <a href="http://www.libreoffice.org/">LibreOffice</a>).
+Hay tres tutoriales de vim/evim/gvim <a href="http://www.jerrywang.net/vi/">aquí</a>,
+ <a href="http://thomer.com/vi/vi.html">aquí</a> y
+ <a href="http://www.duke.edu/~hpgavin/vi.html">aquí</a>.
+<li>Continúe ejecutando sus propios análisis de <b>Frame3DD</b> con una orden como ...
+
+<pre>
+frame3dd  examples/MyFrame.3dd  examples/MyResultsA.out
+</pre>
+ ... dentro de un Símbolo del sistema o de una ventana de
+<a href="https://github.com/adoxa/ansicon/downloads/">ansicon</a>.
+<!-- <li> You may wish to delete all the files in the temporary file directory (c:\temp) after you have finished your analyses.  -->
+</ol>
+
+<h4>3.3.3 Dibujar los resultados con <a href="http://www.gnuplot.info/">gnuplot</a> en Windows</h4>
+
+<p>
+<b>Instalar <a href="http://www.gnuplot.info/">gnuplot</a> para Windows</b>
+
+<ol>
+<li>
+<a href="http://sourceforge.net/projects/gnuplot/files/gnuplot/4.6.3/gp463-win32-setup.exe/download">
+Descargue</a> la versión de gnuplot 4.6.3 para MS-Windows
+y extrágala en su <b>Escritorio</b>.
+<li> Navegue hasta <b>Escritorio > gnuplot > bin</b>,
+haga clic derecho en el icono de la aplicación <b>wgnuplot</b> y cree un acceso directo en el <b>Escritorio</b>.
+</ol>
+</p>
+
+<p>
+<b>Ejecutar <a href="http://www.gnuplot.info/">gnuplot</a> en Windows</b>
+
+<ol>
+<li>Hacer clic en el icono <b>wgnuplot</b> del Escritorio arranca gnuplot.
+<li>Para ver el gráfico con gnuplot, cambie primero al directorio donde están sus ficheros de salida, haciendo clic en el botón <b>ChDir</b> de la parte superior de la ventana de gnuplot y navegando a <b>Escritorio > Frame3DD > examples</b>.
+<li>Muestre los gráficos de su estructura con gnuplot mediante una orden como ...
+<pre>
+      gnuplot>  load 'exE.plt'
+</pre>
+o
+<pre>
+      gnuplot>  load 'MyResultsA.plt'
+</pre>
+donde <b>exE.out</b> o <b>MyResultsA.out</b>
+es el nombre del fichero de datos de salida especificado.
+<li>Haga clic en <b>OK</b> para ver el siguiente gráfico o en <b>Cancel</b> para detenerse en el gráfico actual.
+<li> Al examinar gráficos de estructuras 3D con gnuplot, resulta cómodo usar la rueda del ratón para acercar, desplazar y mover la imagen.
+<pre>
+      zoom                           :  mantener Alt + rueda   ... o ...    mantener pulsado el botón de la rueda y arrastrar izquierda-derecha
+      pan                            :  mantener el botón izquierdo del ratón + arrastrar el ratón  ... o ...   tecla de flecha (arriba, abajo, izquierda, derecha)  ... o ... shift + tecla de flecha
+      shift X                        :  mantener shift + rueda
+      shift Y                        :  rueda
+      shift Z                        :  mantener shift + mantener la rueda del ratón + arrastrar arriba-abajo
+      autoscale                      :  la tecla 'a'
+      toggle border                  :  la tecla 'b'
+      toggle grid                    :  la tecla 'g'
+      toggle mouse functions on/off  :  la tecla 'm'
+      undo shift                     :  la tecla 'u'
+</pre>
+<li> Para guardar el gráfico actual como fichero PostScript en la carpeta Frame3DD/examples, use el guion <b>saveplot_w32</b> incluido en la carpeta Frame3DD/examples.
+<pre>
+     gnuplot>  load 'saveplot_w32'
+     gnuplot>  !copy my-plot.ps PlotFileA.ps
+</pre>
+<li>Cuando termine con sus gráficas, puede salir de gnuplot escribiendo  ...
+<pre>
+     gnuplot>  quit
+</pre>
+</ol>
+</p>
+
+
+<!-- 
+<h4> 3.3.4 Installing Frame3DD from the binary installer </h4>
+
+<ol>
+<li><a href="https://sourceforge.net/projects/frame3dd/files/">
+Download</a> and run the binary installer (frame3dd-VERSION.exe).
+
+<li>Use the Start menu to access README information and this documentation.
+
+<li> <b><i>Recommended</i></b><br>
+Put the <b>Frame3DD</b> directory in your path and set the 
+<b>PATH</b> and <b>FRAME3DD_OUTDIR</b> environment variables.<br> 
+To do this,
+<b> right-click My Computer > Properties > Advanced > Environment Variables</b><br>
+Set a new user variable name <b>PATH</b>
+with variable value <b>%PROGRAMFILES%\Frame3DD</b></br>
+Set a new user variable name <b>FRAME3DD_OUTDIR</b> 
+with variable value <b>%HOMEPATH%\Desktop\Frame3DD\temp</b> .</br>
+You will need to create this Temp folder: <b>Desktop\Frame3DD\temp</b> before running <b>Frame3DD</b>.<br> 
+Detailed information on how to set environment variables in Windows is <a href="http://vlaurie.com/computers2/Articles/environment.htm">here</a>, if you need it.  
+
+<li>Copy one or more of the example files (eg <b>exE.3dd</b>) from your <b>%PROGRAMFILES%\FRAME3DD\examples</b> folder into your <b>Desktop</b> folder
+<li>
+Open a
+"<a href="http://www.bleepingcomputer.com/tutorials/tutorial76.html#intro">command prompt window</a>" 
+(Start > All Programs > Accessories > Command Prompt), 
+change to the directory of example files and run an example:
+<pre>
+chdir %HOMEPATH%\Desktop
+frame3dd  examples/exE.3dd  examples/exE.out
+</pre>
+Some run-time information will be displayed on the Command Prompt window and
+the results of your Frame3DD analysis will have been appended to the end of the <b>examples/exE.out</b> Output Data file.
+Data files used primarily for plotting are stored in the <b>Desktop\Frame3DD\temp</b> folder.
+<li> You may run <b>Frame3DD</b>, examine the analysis results, visualize the results using gnuplot, and edit Input Data files
+ as described above.  
+</ol>
+-->
+
+
+<h4> 3.3.4 Compilar Frame3DD a partir del código fuente para Windows </h4>
+
+<ol>
+<li> Instale un compilador compatible con GCC, como el
+<a href="http://www.delorie.com/djgpp/"> compilador DJGPP gcc</a>,
+el <a href="http://www.cs.virginia.edu/~lcc-win32/"> compilador LCC-win32</a>
+o el <a href="http://www.mingw.org/"> compilador MinGW</a>.
+<!-- a href="https://sourceforge.net/projects/frame3dd/files/" -->
+<!-- a href="https://sourceforge.net/projects/frame3dd/files/latest/download?source=files" -->
+<a href="http://sourceforge.net/project/platformdownload.php?group_id=221386">
++Descargue</a>
+el archivo .ZIP de Frame3DD (Frame3DD_versión.zip) y guárdelo en su <b>Escritorio</b>.<br>
+Si el archivo .ZIP no se ha descomprimido automáticamente,
+haga doble clic en el icono para extraerlo en su <b>Escritorio</b>.
+y compile el código, como sigue:
+<pre>
+chdir Desktop\Frame3DD\src\
+make
+move frame3dd ..\windows\.
+</pre>
+</ol>
+
+<a name="Matlab"><h2>4. Interfaz con Matlab</h2>
+
+<p>
+<b>Frame3DD</b> puede ejecutarse opcionalmente desde dentro de Matlab en
+cualquier plataforma, mediante la función de interfaz <a href="../matlab/frame_3dd.m">frame_3dd.m</a>
+<pre>
+function [D,R,F,L,Ks] = frame_3dd(XYZ,JTS,RCT,EAIJ,P,U,D)
+% [D,R,F,L,Ks] = frame_3dd (XYZ,JTS,RCT,EAIJ,P,U,D)
+%
+% Resuelve un problema de análisis de pórticos tridimensional
+%
+% DATOS DE ENTRADA:
+%
+%  XYZ : matriz 4xJ que contiene las coordenadas XYZ de cada nodo
+%          fila 1 = coordenada del eje X para cada nodo
+%          fila 2 = coordenada del eje Y para cada nodo
+%          fila 3 = coordenada del eje Z para cada nodo
+%          fila 4 = radio de rigidez  para cada nodo
+%
+%  JTS : matriz 2xB que indica qué 2 nodos conecta cada elemento de pórtico
+%          fila 1 = el nodo 'inicial' de cada elemento de pórtico
+%          fila 2 = el nodo 'final'   de cada elemento de pórtico
+%
+%  RCT : matriz 6xJ que indica qué nodos tienen reacciones
+%        0: el nodo no tiene reacción en ese grado de libertad,
+%        1: el nodo sí tiene reacción en ese grado de libertad.
+%
+% EAIJ : matriz 10xB con las propiedades de sección y los módulos de cada elemento
+%         fila  1 = Ax  área de la sección    para cada elemento
+%         fila  2 = Asy área de cortante en la dirección y para cada elemento
+%         fila  3 = Asz área de cortante en la dirección z para cada elemento
+%         fila  4 = Jxx momento de inercia a torsión - eje x para cada elemento
+%         fila  5 = Iyy momento de inercia a flexión - eje y   para cada elemento
+%         fila  6 = Izz momento de inercia a flexión - eje z   para cada elemento
+%         fila  7 = E   módulo de elasticidad   para cada elemento
+%         fila  8 = G   módulo    de cortante   para cada elemento 
+%         fila  9 = p   ángulo de alabeo         para cada elemento
+%         fila 10 = d   densidad de masa        para cada elemento
+%
+%    P : matriz 6xJ que contiene las componentes de las fuerzas
+%        y momentos exteriores aplicados a cada nodo.
+%          fila 1 = Fuerza nodal exterior en la dirección X   para cada nodo
+%          fila 2 = Fuerza nodal exterior en la dirección Y   para cada nodo
+%          fila 3 = Fuerza nodal exterior en la dirección Z   para cada nodo
+%          fila 4 = Momento nodal exterior respecto al eje X   para cada nodo
+%          fila 5 = Momento nodal exterior respecto al eje Y   para cada nodo
+%          fila 6 = Momento nodal exterior respecto al eje Z   para cada nodo
+%
+%    U : matriz 3xB que contiene la carga uniformemente distribuida en cada elemento
+%          fila 1 = carga uniforme distribuida a lo largo del eje x local del elemento
+%          fila 2 = carga uniforme distribuida en    el eje y local del elemento
+%          fila 3 = carga uniforme distribuida en    el eje z local del elemento
+%
+%    D : matriz 6xJ de los desplazamientos impuestos en los gdl de reacción
+%          fila 1 = desplazamiento nodal impuesto en la dirección X para cada nodo
+%          fila 2 = desplazamiento nodal impuesto en la dirección Y para cada nodo
+%          fila 3 = desplazamiento nodal impuesto en la dirección Z para cada nodo
+%          fila 4 = rotación nodal impuesta  respecto al eje X   para cada nodo
+%          fila 5 = rotación nodal impuesta  respecto al eje Y   para cada nodo
+%          fila 6 = rotación nodal impuesta  respecto al eje Z   para cada nodo
+%
+% DATOS DE SALIDA:
+%
+%    D : matriz 6xJ  con los flemos y las rotaciones de cada nodo
+%    R : matriz 6xJ  con las fuerzas y momentos de reacción
+%    F : matriz 12xB con las fuerzas en los extremos de cada elemento de pórtico
+%    L : vector 1xB   con la longitud de cada elemento de pórtico
+%   Ks : matriz 6Jx6J con la matriz de rigidez de la estructura
+</pre>
+</p>
+
+<p>
+El programa ejecutable <b>Frame3DD</b>
+(<b>frame3dd</b> en Linux y OS X, <b>frame3dd.exe</b> en Windows)
+y la función de interfaz de Matlab, <b>frame_3dd.m</b>
+deben guardarse en directorios incluidos en el path de Matlab.
+<!-- 
+You may either copy the <b>Frame3DD</b> executable program and <b>frame_3dd.m</b> to 
+directories in your Matlab path, or you may add the <b>Desktop/Frame3DD</b> and <b>Desktop/Frame3DD/matlab</b>
+directories to your Matlab path. 
+-->
+Para mostrar o modificar el path de Matlab, use la orden de Matlab <b>path</b>.
+</p>
+
+<p>
+En Linux y OS X puede añadir el directorio de Frame3DD a su path de Matlab con las órdenes de Matlab:<br>
+<pre>
+path([ getenv('HOME') '/Desktop/Frame3DD' ],path) 
+path([ getenv('HOME') '/Desktop/Frame3DD/matlab' ],path) 
+</pre>
+</p>
+
+<p>
+En Windows puede añadir el directorio de Frame3DD a su path de Matlab con las órdenes de Matlab:<br>
+<pre>
+path([ getenv('USERPROFILE') '/Desktop/Frame3DD' ],path) 
+path([ getenv('USERPROFILE') '/Desktop/Frame3DD/matlab' ],path) 
+</pre>
+</p>
+
+<p>
+La función de interfaz de Matlab, <a href="../matlab/frame_3dd.m">frame_3dd.m</a>, ejecuta la orden del sistema
+(<b>frame3dd</b> en Linux y OS X, <b>frame3dd.exe</b> en Windows) para calcular la solución.
+<ol>
+<li> El fichero de Matlab de su problema define primero las distintas matrices que formulan el problema para su análisis y llama a frame_3dd.m <br>
+Una <a href="../matlab/exA.m">versión en Matlab del ejemplo A</a> ilustra
+cómo analizar problemas usando la interfaz de Matlab con <b>Frame3DD</b>.<br>
+Las versiones en Matlab de los demás ejemplos están en preparación.
+<li> frame_3dd.m escribe un fichero de datos de entrada de <b>Frame3DD</b> llamado IOdata.FMM,
+<li> frame_3dd.m llama a una orden del sistema para ejecutar el programa <b>frame3dd</b> con el fichero de datos de entrada IOdata.FMM .
+<li> El programa ejecutable <b>frame3dd</b> escribe los datos de salida en IOdata.OUT ,
+y también escribe IOdata_out.m, que contiene los datos de salida.<br>
+Se escribe un fichero m con los datos de salida cada vez que el ejecutable
+frame3dd se ejecuta sobre un fichero terminado en ".FMM",
+sea o no frame_3dd.m quien inicie el análisis.
+<li> frame_3dd.m ejecuta IOdata_out.m, que contiene las matrices D, R, F, L y Ks,
+<li> frame_3dd.m devuelve D, R, F, L y Ks al espacio de trabajo de Matlab, o a su función de Matlab.
+</ol>
+</p>
+
+<p>
+Esta interfaz m con <b>Frame3DD</b>
+es actualmente capaz de realizar análisis estáticos.
+No implementa (todavía) las siguientes funciones de <b>Frame3DD</b>:
+<ul>
+  <li> Funciones de Matlab para la representación gráfica de los resultados
+  <li> Carga por gravedad
+  <li> Fuerzas concentradas aplicadas en un punto de un elemento de pórtico
+  <li> Cargas distribuidas de forma trapezoidal
+  <li> Cargas térmicas
+  <li> Varios casos de carga
+  <li> Análisis modal
+  <li> Condensación de matrices
+</ul>
+</p>
+
+<p>
+Añadir estas funciones requeriría editar la función de interfaz de Matlab, frame_3dd.m.
+</p>
+
+<p>
+Si piensa ejecutar <b>frame_3dd.m</b> repetidamente y con poca separación
+(por ejemplo como parte de una optimización estructural, usando la función fmincon de Matlab), elimine el fichero IOdata_out.m después de cada ejecución de <b>frame_3dd.m</b>
+para evitar que se sobrescriba el fichero de forma asíncrona.
+</p>
+
+<a name="CSV"><h2>5. Interfaz con hojas de cálculo</h2>
+
+<p>
+Los datos de entrada de <b>Frame3DD</b> pueden leerse y escribirse con programas de hoja de cálculo
+(excel,
+ <a href="http://docs.google.com/">GoogleDocs</a>,
+ <a href="http://www.libreoffice.org/">LibreOffice</a>,
+ <a href="http://projects.gnome.org/gnumeric/">Gnumeric</a>).
+</p>
+
+<p>
+Cualquiera de los <a href="http://www.duke.edu/~hpgavin/frame3dd/#examples"><b>
+ficheros de datos de entrada de ejemplo de Frame3DD</b></a>
+puede abrirse con un programa de hoja de cálculo.
+Aquí tiene una plantilla de datos de entrada en formato <b>.CSV</b>:
+<a href="template.csv">template.csv</a>.
+Al editar un fichero de datos de entrada con un programa de hoja de cálculo, guárdelo en
+formato <b>.CSV</b> (con la extensión "<b>.CSV</b>").
+</p>
+
+<p>
+Cuando se ejecuta sobre un fichero <b>.CSV</b>,
+<b>Frame3DD</b> escribe los resultados
+como texto plano en el fichero de datos de salida indicado y también
+escribe los resultados de los análisis estáticos en una hoja de cálculo con un nombre terminado en "<b>.CSV</b>".
+Por ejemplo, ejecutando <b>Frame3DD</b> como sigue:
+<pre>
+frame3dd  examples/MyFrame.CSV  MyResultsA.out
+</pre>
+</p>
+<p>
+da lugar a los dos ficheros de datos de salida  <b>MyResultsA.out</b> y <b>MyResultsA_out.CSV</b>.
+Estos ficheros <b>.CSV</b> pueden verse, editarse y preprocesarse y postprocesarse con un programa de hoja de cálculo.
+</p>
+
+<p>
+El fichero de resultados en hoja de cálculo incluye una tabla de índice que especifica los números de fila
+de cada tipo de resultado.   <br>
+Abajo se muestran algunas secciones de una hoja de resultados de ejemplo.<br>
+<img src="img/CSV1.png" align="center" border="0">
+<br>
+Este ejemplo tiene tres casos de carga.  <br> <br>
+Los desplazamientos del caso de carga 1 empiezan en la fila 21 y acaban en la fila 25.<br>
+Las fuerzas en los extremos de los elementos del caso de carga 1 empiezan en la fila 28 y acaban en la fila 35.<br>
+Las fuerzas de reacción del caso de carga 1 empiezan en la fila 38 y acaban en la fila 42.<br>
+Las fuerzas internas máximas de los elementos del caso de carga 1 empiezan en la fila 47 y acaban en la fila 54.<br><br>
+
+Los desplazamientos del caso de carga 2 empiezan en la fila 60 y acaban en la fila 64.<br>
+Las fuerzas en los extremos de los elementos del caso de carga 2 empiezan en la fila 67 y acaban en la fila 74.<br>
+Las fuerzas de reacción del caso de carga 2 empiezan en la fila 77 y acaban en la fila 81.<br>
+Las fuerzas internas máximas de los elementos del caso de carga 2 empiezan en la fila 86 y acaban en la fila 93.<br><br>
+
+Los desplazamientos del caso de carga 3 empiezan en la fila 99 y acaban en la fila 103.<br>
+Las fuerzas en los extremos de los elementos del caso de carga 3 empiezan en la fila 106 y acaban en la fila 113.<br>
+Las fuerzas de reacción del caso de carga 3 empiezan en la fila 116 y acaban en la fila 120.<br>
+Las fuerzas internas máximas de los elementos del caso de carga 3 empiezan en la fila 125 y acaban en la fila 132.<br><br>
+</p>
+
+<p>
+En cualquier fichero de resultados .CSV de <b>Frame3DD</b>, las celdas de la hoja de cálculo que contienen los números
+de fila de los resultados son las de la siguiente tabla.<br>
+<table border="1">
+<tr> <th>Caso de carga 1</th> <th>Primera fila</th> <th>última fila</th></tr>
+<tr> <td>Desplazamientos de los nodos</td> <td>C-10</td><td>C-11</td></tr>
+<tr><td>Fuerzas en los extremos de los elementos</td> <td>D-10</td><td>D-11</td></tr>
+<tr><td>Fuerzas de reacción</td> <td>E-10</td><td>E-11</td></tr>
+<tr><td>Fuerzas interna máximas</td> <td>F-10</td><td>F-11</td></tr>
+<tr> <th>Caso de carga 2</th> <th>Primera fila</th> <th>última fila</th></tr>
+<tr> <td>Desplazamientos de los nodos</td> <td>C-12</td><td>C-13</td></tr>
+<tr><td>Fuerzas en los extremos de los elementos</td> <td>D-12</td><td>D-13</td></tr>
+<tr><td>Fuerzas de reacción</td> <td>E-12</td><td>E-13</td></tr>
+<tr><td>Fuerzas internas máximas</td> <td>F-12</td><td>F-13</td></tr>
+<tr> <th>Caso de carga 3</th> <th>Primera fila</th> <th>última fila</th></tr>
+<tr> <td>Desplazamientos de los nodos</td> <td>C-14</td><td>C-15</td></tr>
+<tr><td>Fuerzas en los extremos de los elementos</td> <td>D-14</td><td>D-15</td></tr>
+<tr><td>Fuerzas de reacción</td> <td>E-14</td><td>E-15</td></tr>
+<tr><td>Fuerzas internas máximas</td> <td>F-14</td><td>F-15</td></tr>
+<tr> <td><i>etcetera</i></td> </tr>
+</table>
+</p>
+
+<p>
+Las columnas del fichero de resultados en hoja de cálculo se disponen así.<br>
+Los desplazamientos están en las columnas de la A a la G:<br>
+<img src="img/CSV2.png" align="center" border="0"><br><br>
+Los resultados de las fuerzas en los extremos de los elementos de pórtico están en las columnas de la A a la H:<br>
+<img src="img/CSV3.png" align="center" border="0"><br><br>
+Los resultados de las reacciones están en las columnas de la A a la G:<br>
+<img src="img/CSV4.png" align="center" border="0"><br><br>
+Los resultados de las fuerzas internas máximas de los elementos de pórtico están en las columnas de la A a la H:<br>
+<img src="img/CSV5.png" align="center" border="0">
+<br><br>
+</p>
+
+<p>
+Los resultados del análisis modal todavía no se escriben en el fichero de salida con formato .CSV.
+</p>
+
+<a name="FrameEd"><h2>6. FrameEd</h2>
+
+<p>
+<b>Frame_Ed</b> es una interfaz gráfica para Windows de la versión 20020103 de <b>Frame3DD</b> (3 de enero de 2002).<br>
+El fichero .zip <a href="http://www.duke.edu/~hpgavin/frame3dd/DOS/FrameEd.zip">FrameEd.zip</a> incluye:
+</p>
+  <ul>
+  <li>el ejecutable de la interfaz gráfica, Frame_Ed.exe
+  <li>el ejecutable de análisis de pórticos, Frame3d.exe, de la versión 20020103
+  <li>un fichero de entrada de ejemplo, exG.3dd, de la versión 20020103
+  <li>una plantilla del fichero de datos de entrada, ex2002.3dd, de la versión 20020103
+  </ul>
+<p>
+  Las diferencias entre la versión de 2002 y la versión actual de <b>Frame3DD</b> son:
+</p>
+<ul>
+  <li> La versión de 2002 no admite comentarios en los datos de entrada.
+  <li> La versión de 2002 no admite varios casos de carga.
+  <li> La versión de 2002 no admiten ángulos de alabeo para orientar los elementos de pórtico.
+  <li> La versión de 2002 usa el método de Jacobi para el análisis modal.
+  <li> La versión de 2002 exige especificar masas e inercias de nodo en cada nodo.
+  <li> La versión de 2002 no admite desplazar la animación.
+  <li> La versión de 2002 usa la reducción de Guyan para la condensación de matrices,
+  para ajustar el primer modo.
+</ul>
+</a>
+
+<p>El código fuente de FrameEd no está disponible actualmente, y el desarrollo de esta interfaz gráfica ya no está activo.</p>
+
+<a name="structuralmodeling"/><h2>7. Modelado estructural</h2>
+<!--
+<p>
+       For an introduction to the theory of framed structures, check
+       <a href="http://www.duke.edu/~hpgavin/ce131/index.html">http://www.duke.edu/~hpgavin/ce131/</a> and <a href="http://www.duke.edu/~hpgavin/ce283/index.html">http://www.duke.edu/~hpgavin/ce283/</a>.
+</p>
+-->
+
+
+<h3>7.1 Unidades</h3>
+
+<p>
+Los datos de salida se formatean usando notación de coma flotante, no notación cientifica.  Para
+obtener el mayor número de cifras significativas en la salida, use unidades de fuerza
+y longitud tales que el módulo de elasticidad ocupe de tres a cinco cifras antes
+del punto decimal.  Por ejemplo, si el pórtico que se va a analizar es de acero o
+aluminio, use unidades de (kips (1000 libras) y pulgadas), o
+(Newtons, milimetros y toneladas), o (MegaNewtons, metros y kilotoneladas).
+</p>
+
+<p>
+Se recomienda escribir las unidades usadas en su análisis en el
+<i>título</i> del análisis y a lo largo de los ficheros de datos de entrada,
+como se hace en los ficheros de datos de entrada de ejemplo.
+</p>
+
+<ul>
+<li> 1 pulgada = 25,4 milimetros = 0,0254 metros
+<li> 1 kip = 4 448,221 6 Newton = 0,004 448 221 6 MegaNewton
+<li> 1 kip/pulgada cuadrada = 6,894 757 28 Newton/milimetro cuadrado = 6,894 757 28 MegaNewton/metro cuadrado
+<li> 1 kip/pulgada cubica = 0,027 679 904 593 tonelada/milimetro cubico = 27,679 904 593 kilotonelada/metro cubico
+<li> 1 /deg.F = 1,8 /deg.C
+</ul>
+</p>
+
+<h3> 7.2 Nodos, coordenadas, condiciones de apoyo y reacciones </h3>
+
+<p>
+Las posiciones de los nodos se especifican mediante coordenadas en un sistema
+cartesiano tridimensional.
+Cada nodo tiene seis coordenadas: tres traslaciones
+en las direcciones globales <i>X</i>, <i>Y</i> y <i>Z</i> y tres giros alrededor de los
+ejes globales <i>X</i>, <i>Y</i> y <i>Z</i>.
+Opcionalmente,
+los nodos pueden modelarse como "rígidos" dentro de una esfera de radio <i>r</i>.
+Los efectos de un tamaño finito de los nodos se modelan de forma aproximada
+en el cálculo de la rigidez de los elementos de pórtico
+mediante el uso de una <i>longitud efectiva de viga</i>, que es la longitud entre
+nodos del elemento menos los radios rígidos de cada extremo.
+Todos los nodos transmiten momento.   
+Pueden modelarse conexiones semirrigidas mediante el uso de elementos de pórtico
+cortos en los extremos de barras más largas.
+</p><img src="img/coords.png" align="center" border="0">
+<br>
+
+<p>
+Para estructuras bidimensionales (planas) la dirección global <i>X</i> es horizontal y la dirección global <i>Y</i> es vertical.
+Para estructuras tridimensionales las direcciones globales <i>X</i> e <i>Y</i> son horizontales y la dirección global <i>Z</i> es vertical.
+</p>
+
+<p>
+Los números de nodo deben asignarse de forma sistematica, avanzando desde
+un extremo del sistema estructural hasta el extremo opuesto.  
+<!--
+Ideally a frame element
+will connect every pair of nodes with sequential numbers.
+-->
+</p>
+
+<p>
+Las condiciones de apoyo se modelan fijando los grados de libertad
+colocados con fuerzas de reacción.
+Por defecto, los desplazamientos en los grados de libertad fijos son cero.
+Opcionalmente, los desplazamientos en los grados de libertad fijos pueden imponerse
+como un tipo de carga.
+Las condiciones de apoyo elástico pueden modelarse mediante elementos adicionales
+con la flexibilidad deseada.
+Las fuerzas de reacción estáticas en los grados de libertad fijos se
+calculan y se añaden al fichero de datos de salida.
+</p>
+
+
+<h3> 7.3 Numeración de los nodos inicial y final de los elementos de pórtico </h3>
+
+<p>
+Las transformaciones de coordenadas en 3D no son únicas y dependen de
+la secuencia de giros.
+En algunos casos la orientación de un elemento dentro de una estructura
+puede no ser obvia si el elemento ha girado más de 90 grados al pasar
+del sistema local al global.
+Por esta razon puede resultar útil definir los nodos extremos de modo que requieran
+giros de menos de 90 grados alrededor de cualquier eje.
+Las transformaciones de coordenadas en 2D son únicas
+y esas posibles ambiguedades no son un problema.  
+Para estructuras 3D, las siguientes recomendaciones pueden ayudar a
+evitar transformaciones de coordenadas ambiguas.  
+</p> 
+
+<p>
+Los elementos de pórtico conectan pares de nodos.  Cada elemento de pórtico tiene un
+"nodo inicial" (nodo 1 del elemento, N1)
+y un "nodo final" (nodo 2 del elemento, N2),
+tal como se describe en el <a href="#InputData">formato de datos de entrada</a>.
+En principio, cualquiera de los dos nodos del elemento de pórtico podría ser el nodo N1
+y cualquiera podría ser N2.  
+La asignación de N1 y N2 al elemento de pórtico no debería afectar a los resultados.  
+No obstante, para evitar confusiones en algunos modelos 3D, se recomiendan las siguientes pautas: <br>
+<ul>
+<li>En general, el nodo N1 del elemento de pórtico debería tener coordenadas más negativas
+que el nodo N2 del elemento.   </li>
+</ul>
+</p>
+<p>
+más concretamente,
+si la posición del nodo 1 del elemento es (<i>x1, y1, z1</i>) y
+la posición del nodo 2 del elemento es (<i>x2, y2, z2</i>),
+<ul>
+<li>Si <i>x1 &#8800; x2</i> entonces <i>x1</i> debería ser menor que <i>x2</i>.
+El nodo N2 debería estar hacia el lado más positivo del eje <i>X</i>.  
+ 
+<li>Si <i>x1=x2</i> y <i>y1 &#8800; y2</i> entonces <i>y1</i> debería ser menor que <i>y2</i>. 
+El nodo N2 debería estar hacia el lado más positivo del eje <i>Y</i>.  
+<li> Si <i>x1=x2</i> y <i>y1=y2</i> y <i>z1 &#8800; z2</i> entonces <i>z1</i> debería ser menor que <i>z2</i>.
+El nodo N2 debería estar hacia el lado más positivo del eje <i>Z</i>.  
+</ul>
+</p>
+<p>
+La figura siguiente intenta ilustrar la aplicación de estas pautas.
+</p><img src="img/j1j2.png" align="center" border="0">
+<br>
+
+<h3> 7.4 Propiedades de la sección transversal de los elementos de pórtico </h3>
+
+<p>
+Las propiedades de la sección transversal de los elementos de pórtico se especifican en un sistema
+de coordenadas local, en el que el eje <i>x</i> del sistema de coordenadas local está orientado a lo largo del eje del elemento de pórtico. 
+Los ejes locales <i>y</i> y <i>z</i> se alinean con las direcciones principales de la forma de la sección transversal.  
+</p>
+
+<h4> 7.4.1 Efectos axiles</h4>
+
+<p>
+<i>Ax</i> es el área de la sección transversal del elemento de pórtico, que se da como el área de la sección transversal
+del material perpendicular al eje local <i>x</i>.   
+</p>
+
+<h4> 7.4.2 Efectos cortantes </h4>
+
+<p>
+En elementos de pórtico esbeltos, las deformaciones por cortante aportan
+solo una pequeña parte a la deformación estructural total
+(menos de un tres por ciento en elementos con una relación luz/peralte mayor que 10).
+En elementos de pórtico cortos y gruesos, las deformaciones por cortante aportan
+significativamente a la deformación estructural total 
+(más del setenta por ciento en elementos con una relación luz/peralte menor que 2).
+Las deformaciones unitarias por cortante en los elementos de pórtico se reparten de una manera relativamente complicada sobre la sección transversal y   
+los valores del área de cortante, <i>Asy</i> y <i>Asz</i>, tienen en cuenta esta distribución no uniforme de la deformación unitaria por cortante.  
+Las áreas de cortante pueden entenderse como áreas de sección transversal efectivas correspondientes a la deformación unitaria media por cortante en la sección transversal, <i>V/(GAx)</i>.   
+Las fórmulas del área de cortante que siguen, para secciones de tubo circular, cuadrado y rectangular,
+dan aproximaciones de estas propiedades de la sección transversal  
+(coherentes con las suposiciones contradictorias de la teoria de vigas de Timoshenko
+de que los planos se mantienen planos,
+de que las tensiones por cortante son constantes a lo largo del ancho de la sección 
+(es admisible una tensión por cortante en una superficie libre), y 
+sin considerar las deformaciones laterales debidas al efecto Poisson).  
+Estas ecuaciones del área de cortante se calculan suponiendo un flujo de cortante uniforme a lo largo de la 
+pared de las secciones de tubo.  
+Otros factores de corrección por cortante, basados en la teoria de la elasticidad de A.E.H. Love,
+se tabulan en la 
+referencia <a href="http://scitation.aip.org/getabs/servlet/GetabsServlet?prog=normal&id=JAMCAV000033000002000335000001&idtype=cvips&gifs=yes&ref=no">5</a>.
+Las aproximaciones adicionales del área de cortante (abajo) para secciones solidas circulares y rectangulares
+si tienen en cuenta el efecto Poisson y se han validado experimentalmente  
+con vigas prismáticas de materiales 
+con un coeficiente de Poisson, <i>v</i>, entre 0,16 y 0,38. 
+(Véanse las referencias <a href="http://www.sciencedirect.com/science/article/pii/S0020768310000685">8</a>, 
+<a href="http://iopscience.iop.org/0022-3727/11/14/010">10</a> y <a href="http://iopscience.iop.org/0022-3727/10/11/009">19</a>.)
+</p>
+<p>
+Independientemente de la forma de la sección y del coeficiente de Poisson, las áreas de cortante <i>Asy</i> y <i>Asz</i> son menores que el área de la sección transversal <i>Ax</i>. 
+Para secciones de tubo circular, <i>As/Ax</i> es aproximadamente de 0,50 a 0,53.  
+Para secciones de tubo cuadrado, <i>As/Ax</i> es aproximadamente de 0,42 a 0,45.  
+</p>
+
+<h4> 7.4.3 Efectos de torsión </h4>
+
+<p>
+Los momentos polares de inercia dependen de la forma de la sección transversal.
+Para secciones con sección transversal circular:   <br>
+<i>Jxx = Iyy + Izz </i>
+
+<p>
+Para secciones con 
+sección transversal rectangular solida
+(anchura=<i>b</i>, peralte=<i>d</i>  <i>( b < d ) </i>):   <br>
+<i>Jxx =  Q d b<sup>3</sup>   </i><br></i>
+donde
+<i>Q = 1/3 - 0,2244 / (d/b + 0,1607); </i>
+<!-- a = 0.224435; b = 0.160705 -->
+<br>
+<img src="img/tors.jpg" align="center" border="0">
+<br>
+Para más detalle, véase la pagina 271 de Timoshenko y Goodier (1951).
+</p>
+
+<p>
+Para secciones abiertas formadas por placas delgadas (longitud=<i>b</i>, espesor=<i>t</i>):   <br>
+<i>Jxx = &Sigma;<sub>i</sub> [  b<sub>i</sub> t<sub>i</sub><sup>3</sup> / 3 ]  - &Sigma;<sub>j v t<sub>j</sub><sup>4 </sup></i> <br> 
+donde <i>v</i> es el coeficiente de Poisson y <i>&Sigma;<sub>j</sub></i> es
+una suma sobre los extremos libres de la sección transversal abierta,
+que puede despreciarse en la mayoría de los casos.  
+<!-- the bt^3/3 assumes parabolic distribution of shear stress across 
+the wall thickness ... like a membrane -->
+</p>
+
+<p>
+Para secciones cerradas de una sola celda formadas por placas delgadas (longitud=<i>b</i>, espesor=<i>t</i>): <br>
+<i> Jxx = 4 A<sup>2</sup> / &Sigma;<sub>i</sub> [ b<sub>i</sub> / t<sub>i</sub> ] </i><br>
+donde <i>A</i> es el área encerrada por la celda. 
+</p>
+
+<p>
+Las coacciones 
+<!-- a href="http://www.archoneng.com/tptasm.html" --> 
+warping deformation
+<!-- /a -->
+ni la expansión radial dinámica de las vigas en torsión se consideran en el análisis.
+</p>
+
+<h4> 7.4.4 Efectos de flexión </h4>
+
+<p>
+Los momentos
+de inercia a flexión, <i>Iyy</i> e <i>Izz</i>, son los momentos de inercia principales a flexión de la sección transversal.
+</p>
+
+<!--
+<p>
+     The frame element cross section shapes are assumed to be symmetric about
+     both the local <i>Y</i>-axis and the local <i>Z</i>-axis.  By 'rolling' the frame element about
+     the local <i>x</i>-axis, however,  transverse loads in the local <i>y</i>-direction can
+     cause bending about both the <i>Z</i>-axis and the <i>Y</i>-axis and shear deformation
+     in both the <i>Y</i>-direction and <i>Z</i>-direction.
+</p>
+-->
+
+
+<h4> 7.4.5 Propiedades de la sección transversal de los tubos circulares, cuadrados, rectangulares y de las secciones en I </h4>
+
+<img src="img/Tsections.png" align="center" border="0">
+<br>
+
+<p>
+Tubo circular (radio exterior= <i>R<sub>o</sub></i>, radio interior = <i>R<sub>i</sub></i>):
+<ul>
+<li> <i>Ax = &pi; ( R<sub>o</sub><sup>2</sup> - R<sub>i</sub><sup>2</sup> )</i>
+<li> <i>Asy = Asz = Ax / ( 0.54414 + 2.97294(R<sub>i</sub>/R<sub>o</sub>) - 1.51899(R<sub>i</sub>/R<sub>o</sub>)<sup>2</sup> )</i> &plusmn; 0.05% 
+<li> <i>Jxx = (1/2) &pi; ( R<sub>o</sub><sup>4</sup> - R<sub>i</sub><sup>4</sup> )</i>
+<li> <i>Ixx = Iyy = (1/4) &pi; ( R<sub>o</sub><sup>4</sup> - R<sub>i</sub><sup>4</sup> )</i>
+</ul>
+</p>
+
+
+<p>
+Tubo cuadrado (dimensión exterior = <i>b</i> x <i>b</i>, espesor de pared = <i>t</i>):
+<ul>
+<li> <i> Ax = b<sup>2</sup> - (b - 2t)<sup>2</sup></i>
+<li> <i> Asy = Asz = Ax / ( 2.39573 - 0.25009(t/b) - 7.89675(t/b)<sup>2</sup> )</i> &plusmn; 0.05%
+<li> <i> Jxx =  (b - t)<sup>3</sup> t </i>
+<li> <i> Izz = Iyy = (1/12) ( b<sup>4</sup> - (b - 2t)<sup>4</sup> )</i>
+</ul>
+</p>
+
+
+<p>
+Tubo rectangular (dimensión exterior = <i>a</i> x <i>b</i>, espesor de pared = <i>t</i>):
+<ul>
+<li> <i> Ax = ab -  (a - 2t)(b - 2t)</i>
+
+<li> <i> Asy = Ax / ( 0.93498 - 1.28084(t/b) + 1.36441(b/a) + 0.00295(a/b)<sup>2</sup> + 0.25797(ta/b<sup>2</sup>) )</i> &plusmn; 1% ... <b>(a > b)</b>
+
+<li> <i> Asz = Ax / ( 1.63544 - 8.34935(t/b) + 0.60125(a/b) + 0.41403(a/b)<sup>2</sup> + 4.95373(ta/b<sup>2</sup>) )</i> &plusmn; 1% ... <b>(a > b)</b>
+
+<li> <i> Asy = Ax / ( 1.63544 - 8.34935(t/a) + 0.60125(b/a) + 0.41403(b/a)<sup>2</sup> + 4.95373(tb/a<sup>2</sup>) )</i> &plusmn; 1% ... <b>(b > a)</b>
+
+<li> <i> Asz = Ax / ( 0.93498 - 1.28084(t/a) + 1.36441(a/b) + 0.00295(b/a)<sup>2</sup> + 0.25797(tb/a<sup>2</sup>) )</i> &plusmn; 1% ... <b>(b > a)</b>
+
+<li> <i> Jxx =  2 t (a - t)<sup>2</sup>(b - t)<sup>2</sup> / (a + b - 2t) </i>
+<li> <i> Iyy = (1/12) ( ab<sup>3</sup> - (a - 2t)(b - 2t)<sup>3</sup> )</i>
+<li> <i> Izz = (1/12) ( a<sup>3</sup>b - (a - 2t)<sup>3</sup>(b - 2t) )</i>
+</ul>
+</p>
+
+
+<p>
+Secciones en I (peralte = <i>d</i>, ancho = <i>b</i>, espesor del ala = <i>t</i>, espesor del alma = <i>w</i>):
+</p>
+
+<img src="img/Isection.png" align="center" border="0">
+<br>
+
+<ul>
+<li> <i> Ax = bd  - (d-2t)(b-w)</i>
+<li> <i> Asy = 1.64 b t </i>
+<li> <i> Asz = d w </i>
+<li> <i> Jxx = (1/3) ( 2 b t<sup>3</sup> + d w<sup>3</sup> ) </i>
+<li> <i> Iyy = (1/12) ( bd<sup>3</sup> - (b-w)(d-2t)<sup>3</sup> )</i>
+<li> <i> Izz = (1/12) ( 2 t b<sup>3</sup> + (d-2t)w<sup>3</sup> ) </i>
+</ul>
+</p>
+<p>
+<b>Nota:</b> Las secciones comerciales tienen esquinas redondeadas.   Las especificaciones del fabricante para las propiedades de la sección transversal tienen en cuenta que las esquinas de las secciones transversales son redondeadas.   Por tanto, deben usarse las especificaciones del fabricante para las propiedades de la sección siempre que estén disponibles.   Abajo se dan algunas propiedades de sección tabuladas.  
+</p>
+
+<!-- 
+Asy coefficients
+ 1.114691 0.552486 -1.234540 1.576674 1.053296 -0.081960 -2.192489 0.027438
+ 1.14766  0.28187      0.96199            -2.17742
+
+Asz coefficients
+ 1.158912 -2.291419 1.223522 7.370911 0.964439 0.004778 0.718828 -5.417298
+ 1.10498  -1.98518           8.74762  0.99548           0.69146  -5.36255
+-->
+
+<p>
+Las fórmulas aproximadas del área de cortante efectiva de secciones solidas circulares y rectangulares, que incluyen el efecto Poisson, se han validado experimentalmente para coeficientes de Poisson, <i>v</i>, entre 0,16 y 0,38.  
+(Véanse las referencias <a href="http://iopscience.iop.org/0022-3727/11/14/010">10</a> y <a href="http://iopscience.iop.org/0022-3727/10/11/009">19</a>.)
+
+<ul>
+<li> <b> Sección circular sólida:</b> <i> Asy = Asz = Ax (6+12v+6v<sup>2</sup>)/(7+12v+4v<sup>2</sup>) </i>
+<li> <b> Sección rectangular sólida:</b>   <i> Asy = Asz = Ax (5+5v)/(6+5v) </i>
+</ul>
+</p>
+<p>
+Para secciones circulares sólidas, <i>Ax/As</i> va de 1,13 a 1,05 para <i>v</i> entre 0,1 y 0,4.  
+Para secciones rectangulares sólidas, <i>Ax/As</i> va de 1,18 a 1,14 para <i>v</i> entre 0,1 y 0,4.  
+La referencia <a href="http://www.sciencedirect.com/science/article/pii/S0020768310000685">7</a>
+compara varios métodos para calcular el factor de corrección por cortante
+y presenta resultados para otras formas.   
+</p>
+
+<h4> 7.4.6 Propiedades de la sección transversal de algunas secciones de acero comunes</h4>
+
+<ul>
+
+<li><a href="http://en.wikipedia.org/wiki/Structural_steel">Acero estructural</a>
+<li><a href="http://www.engineersedge.com/standard_material/Steel_ibeam_properties.htm">Vigas en I de acero de sección W #1</a>
+<li><a href="http://www.engineersedge.com/standard_material/Steel_ibeam_properties_2.htm">Vigas en I de acero de sección W #2</a>
+<li><a href="http://www.engineersedge.com/standard_material/Steel_ibeam_s_properties.htm">Vigas en I de acero de sección S</a>
+<li><a href="http://www.engineersedge.com/standard_material/Steel_angle_properties.htm">Perfiles en L de acero #1</a>
+<li><a href="http://www.engineersedge.com/standard_material/Steel_angle_properties_2.htm">Perfiles en L de acero #2</a>
+<li><a href="http://www.engineersedge.com/standard_material/Steel_channel_properties.htm">Canales de acero</a>
+<li><a href="http://www.engineersedge.com/I_beams_aluminum.htm">Viga en I de aluminio</a>
+<li><a href="http://www.engineersedge.com/channel_aluminum.htm">Canales de aluminio</a>
+</ul>
+
+<!-- <li><a href="http://www.aisc.org/Content/NavigationMenu/ePubs/ePubs_Home/AISC_SHAPES_DATABASE/AISC_SHAPES_DATABASE.htm">AISC Shapes Database</a>-->
+
+<!--
+efunda
+<ul>
+<li><a href="http://www.efunda.com/math/areas/RolledSteelBeamsW.cfm">Steel W-section I beams</a>
+<li><a href="http://www.efunda.com/math/areas/RolledSteelBeamsS.cfm"> Steel S-section I beams</a>
+<li><a href="http://www.efunda.com/math/areas/RolledSteelChannels.cfm">Steel Channels</a>
+<li><a href="http://www.efunda.com/math/areas/RolledSteelBeamsL.cfm">Steel Angles</a>
+<li><a href="http://www.efunda.com/math/areas/AluminumIbeams.cfm">Aluminum I beams</a>
+<li><a href="http://www.efunda.com/math/areas/AluminumChannels.cfm">Aluminum Channels</a>
+</ul>
+-->
+
+<h4> 7.4.7 Propiedades de la sección transversal de algunas secciones de madera estándar</h4>
+
+<pre>
+             Ax      Asy     Asz     Jxx     Iyy     Izz
+             in^2    in^2    in^2    in^4    in^4    in^4
+
+     2x3    3.750   2.500   2.500   1.776   1.953   0.708
+     2x4    5.250   3.500   3.500   2.875   6.359   0.984
+     2x5    6.750   4.500   4.500   3.984  11.390   1.266
+     2x6    8.250   5.500   5.500   5.099  20.800   1.547
+     2x8   10.850   7.233   7.233   7.057  47.630   2.039
+     2x10  13.880   9.253   9.253   9.299  98.930   2.602
+     2x12  16.880  11.253  11.253  11.544 178.000   3.164
+     2x14  19.880  13.253  13.253  13.790 290.800   3.727
+</pre>
+
+<h3> 7.5 Propiedades aproximadas de los materiales estructurales </h3>
+
+<p>
+<pre>
+                                           Coeficiente   Densidad    Módulo por
+                      Módulo de      Módulo de      de Expansión de Masa     Densidad
+                      Young          de Cortante    Térmica
+                      E              G              a             d          E/d
+                      N/mm^2         N/mm^2         /deg.C        T/mm^3     mm^2/s^2
+  
+Steel A36             200000        79300         11.7e-6       7.85e-9       2.55e13
+Boron  Fiber-Epoxy    106000        38000         30.0e-6       2.00e-9       5.30e13
+Carbon Fiber-Epoxy     83000        30000         30.0e-6       1.54e-9       5.39e13
+Aluminum 2024-T4       73100        28000         23.2e-6       2.78e-9       2.63e13
+Aluminum 6061-T6       68900        26000         23.6e-6       2.70e-9       2.55e13
+Kevlar Fiber-Epoxy     40000        50000         30.0e-6       1.40e-9       2.86e13
+Glass  Fiber-Epoxy     22000        80000         30.0e-6       1.97e-9       1.12e13
+Magnesium AM1000A      44800        17500         25.2e-6       1.80e-9       2.49e13
+Douglas Fir            12400         4600         30.0e-6       0.50e-9       2.48e13
+
+</pre>
+</p>
+
+<p>
+Nota:
+</p>
+<ul>
+<li> Estas propiedades de los materiales son aproximadas.
+<li> Las propiedades del abeto Douglas varían de forma natural en +/- 15 por ciento.
+<li> Las propiedades de los compuestos de fibra y epoxido dependen de la fracción volumétrica y de
+   las orientaciones de las fibras.  <br>
+   Los valores de arriba corresponden a fracciones volumétricas de alrededor del 50 por ciento.
+</ul>
+<p>
+<a href="http://www.matweb.com/search/MaterialGroupSearch.aspx">MatWeb</a>
+lista propiedades de otros materiales.
+</p>
+
+<h3> 7.6 Transformación de coordenadas de los elementos de pórtico</h3>
+
+<p>
+Cuando se coloca un elemento de pórtico en la estructura
+se lo traslada y se lo gira y, opcionalmente, se lo hace girar ("roll") alrededor de
+su eje local <i>x</i>.  
+</p>
+
+<p>
+El proceso de transformación de coordenadas por defecto comienza con el eje
+centroidal del elemento de pórtico situado sobre el eje global <i>X</i>, y los ejes
+principales de la sección transversal (los ejes locales <i>y</i> y <i>z</i>) alineados con los ejes globales <i>Y</i> y <i>Z</i>.  
+Los ejes globales <i>Y</i> y <i>Z</i> deben coincidir con los ejes principales de la sección transversal.
+Para colocar el elemento de pórtico en la estructura, primero se gira alrededor del
+eje global <i>Y</i>, luego alrededor del eje global <i>Z</i> y después se lo 'gira' (roll) alrededor
+del eje local <i>x</i>.   Si el ángulo de roll, <i>p</i>, es cero, este proceso da lugar
+a una transformación en la que las cargas en la dirección global <i>Z</i> no producen
+flexión fuera del plano principal.   En este código, este tipo de transformación de
+coordenadas se llama "<i>el eje Z es vertical" y se selecciona sobre todo por comodidad de
+visualización con gnuplot, en el que el eje <i>Z</i> es vertical en todos los gráficos
+tridimensionales.
+</p>
+
+<p>
+En el software también se implementa otro proceso de transformación de
+coordenadas, más habitual.  
+En el proceso alternativo de transformación de coordenadas, el elemento de pórtico
+se gira primero alrededor del eje global <i>Z</i>, luego alrededor del
+eje global <i>Y</i> y después se lo gira alrededor del eje local <i>x</i>.  
+Si el ángulo de roll es cero,
+esta transformación da lugar a un elemento de pórtico sin flexión fuera del plano principal
+cuando se aplican cargas en la dirección global <i>Y</i>.   En el código, este tipo de
+transformación se llama "<i>el eje Y es vertical."   
+Para una deducción del método alternativo de transformación de coordenadas, consulte
+la sección 8.3 del manual <i>Matrix Analysis of Structures</i>
+de A. Kassimali.
+</p>
+
+<p>
+Al permitir que el elemento de pórtico se
+'gire' alrededor de su eje local <i>x</i> durante el proceso de montaje de la
+matriz de rigidez, pueden incluirse los efectos de flexión fuera del plano principal.
+Las cuestiones relacionadas con el giro de las secciones transversales y la flexión fuera del
+plano principal son importantes para sistemas estructurales tridimensionales o estructuras
+planas con deformación fuera del plano, como los emparrillados.  Para estructuras
+planas con deformaciones solo en el plano, estas cuestiones no se plantean.
+Además, estas cuestiones no se plantean en estructuras tridimensionales
+formadas enteramente por elementos para los que <i>Iyy=Izz</i>, es decir, secciones
+cuadradas y circulares.
+Conviene repetir que, en pórticos 2D,
+el ángulo de roll <i>p</i> no importa,
+y puede ponerse a 0 (cero) para todos los elementos de pórtico.  
+Para elementos de pórtico con secciones doblemente simétricas (por ejemplo, circulares o
+cuadradas) el ángulo de roll <i>p</i> no importa, y puede ponerse a 0 (cero).   
+Para pórticos 3D formados por secciones no circulares o no cuadradas y en los que todos
+los elementos de pórtico están alineados con los ejes globales X, Y o Z, entonces
+el ángulo de roll <i>p</i> 
+podría importar, pero <i
+>p</i> sería probablemente "0" o "90 grados".
+De nuevo, para estructuras planas,
+sin flexión fuera del plano, que están en los planos globales <i>X-Y</i>, <i>Y-Z</i> o <i>X-Z</i>,
+y para estructuras formadas enteramente por barras con Iyy=Izz, el ángulo de roll, <i>p</i>, puede ponerse a cero.  
+</p>
+
+
+<p>
+Las transformaciones de coordenadas no tienen en cuenta actualmente el efecto de
+los tamaños finitos de los nodos, y se basan en las longitudes entre nodos de cada
+elemento de pórtico.
+</p>
+
+
+<h3> 7.7 Conexiones</h3>
+
+<p>
+Todas las conexiones en un análisis de <b>Frame3DD</b> transmiten momento.
+Las Diagnosis internas se pueden modelar mediante un elemento corto con
+valores bajos de <i>Jxx</i>, <i>Iyy</i> e <i>Izz</i>.
+Muchas conexiones se modelan de forma más realista con cierta flexibilidad.
+Esas conexiones semirrigidas pueden modelarse incluyendo elementos de pórtico
+cortos con propiedades de sección y de material adecuadas para modelar
+el comportamiento de la conexión.   
+Los elementos de pórtico pueden considerarse infinitamente rígidos dentro de una esfera de radio especificado,
+<i>r</i>, alrededor de un nodo.
+Los efectos de un tamaño finito de los nodos se modelan de forma aproximada
+en el cálculo de la rigidez de los elementos de pórtico
+mediante el uso de una <i>longitud efectiva de viga</i>, que es la longitud entre
+nodos del elemento menos los radios rígidos de cada extremo.
+</p>
+
+<p>
+Para analizar una estructura como una "cercha" con este software, especifique <i>Jxx</i>, <i>Iyy</i> e <i>Izz</i>
+mucho menores de lo que serían normalmente, pero no cero.   Si los cortantes y los momentos
+flectores en los elementos estructurales son pequeños, entonces el modelo estructural
+representa una aproximación de "cercha" de la estructura real.     
+Los efectos de deformación por cortante y de rigidez geométrica <b>no</b> deben incorporarse si  <i>Jxx</i>, <i>Iyy</i> e <i>Izz</i> se hacen muy pequeños.  
+Véase el ejemplo A de Frame3DD.
+</p>
+
+<h3> 7.8 Deformación por cortante, rigidez geométrica y pandeo </h3>
+
+<p>
+     El análisis de <b>Frame3DD</b> incluira opcionalmente los efectos de la deformación por cortante y/o de la rigidez geométrica.
+La matriz de rigidez geométrica incluye los efectos de las fuerzas axiales
+sobre la flexión y el comportamiento de torsión con alabeo.
+Cuando se incluyen a la vez las deformaciones por cortante y los efectos de rigidez geométrica, la matriz de rigidez geométrica incluye los efectos de deformación por cortante.
+Si no se desea incluir los efectos de deformación por cortante, basta con poner la variable <i>shear</i>
+a cero (0).  Si se desprecian los efectos de deformación por cortante, entonces
+los valores de las áreas de cortante <i>Asy</i> y <i>Asz</i> <b>no</b> se usan en los cálculos.
+Cualquier valor distinto de cero para <i>Asy</i> y <i>Asz</i> sirve.
+</p>
+
+<p>
+Para determinar la carga de pandeo de una estructura, incluya los efectos de rigidez
+geométrica y aumente las cargas hasta que la matriz de rigidez deje de ser definida
+positiva.   además, puede calcular la frecuencia natural fundamental de
+la estructura y observar como disminuye la frecuencia fundamental al aumentar la
+carga.  En principio, la frecuencia fundamental es cero cuando las cargas están en la carga de
+pandeo.
+</p>
+
+<p>
+Si se incluyen los efectos de rigidez geométrica en el análisis y si las cargas
+están cerca de la carga de pandeo de la estructura, se recomienda colocar
+dos o tres nodos a lo largo de cada elemento de pórtico.  (es decir, dividir cada elemento de pórtico
+en tres o cuatro segmentos).   Se recomienda encarecidamente incluir estos nodos
+adicionales si se va a realizar un análisis de pandeo.
+</p>
+
+<p>
+Siempre que se incluyan efectos de rigidez geométrica, el análisis es no lineal
+y no se cumple el principio de superposición.  
+<!--
+The geometric stiffness matrix is a secant stiffness matrix.  
+-->
+En la mayoría de los casos, la matriz de rigidez geométrica está entre la
+matriz de rigidez sin tensar y la matriz de rigidez tangente.
+</p>
+
+
+<h3> 7.9 Cargas</h3>
+
+<p>
+Pueden especificarse siete tipos de cargas estáticas:
+<ul>
+<li><b>Cargas de gravedad</b><br>
+Pueden aplicarse cargas de gravedad uniformemente distribuidas a cada elemento de pórtico
+de un modelo estructural.  
+Las cargas de gravedad se especifican en términos de las tres componentes de
+la aceleración gravitacional
+en el sistema de coordenadas global <i>X-Y-Z</i> de la estructura.  
+La magnitud de la carga de gravedad aplicada a un elemento de pórtico es el producto
+de la densidad de masa del elemento de pórtico, su área de sección transversal
+y la resultante de la aceleración de gravedad de la estructura.  
+La densidad debe especificarse en unidades coherentes con los demas aspectos del modelo.    
+Por ejemplo, si los módulos de elasticidad están en MPa y las dimensiones en mm, entonces
+la densidad de masa será Tonne/mm^3; si los módulos de elasticidad están en ksi y
+las dimensiones en pulgadas, entonces la densidad de masa será kip/in^3/g donde
+la aceleración de gravedad, g, está en pulg/sec^2.  
+La dirección de la carga de gravedad es la misma que la dirección de la 
+resultante de la aceleración de gravedad.  
+</li>
+<li><b>Cargas nodales</b><br>
+Pueden aplicarse fuerzas concentradas estáticas y momentos concentrados
+a nodos individuales.  Estas cargas se especifican como
+valores de fuerzas concentradas y momentos concentrados aplicados a nodos
+en las direcciones del sistema de coordenadas global <i>X-Y-Z</i> de la estructura.  
+</li>
+<li><b>Cargas uniformemente distribuidas</b><br>
+Pueden aplicarse cargas estáticas uniformemente distribuidas en el sistema de coordenadas local del elemento a lo largo de toda la longitud de un elemento de pórtico.
+Las cargas uniformemente distribuidas se especifican como
+valores de la carga por unidad de longitud aplicada al elemento de pórtico
+en la dirección local <i>x</i>,
+la dirección local <i>y</i> y la dirección local <i>z</i>.
+</li>
+<li><b>Cargas concentradas en el interior de elementos de pórtico</b><br>
+Pueden aplicarse fuerzas concentradas estáticas en un punto a lo largo de un elemento de pórtico.
+El número de cargas concentradas interiores de elementos de pórtico del modelo puede llegar a ser 
+diez veces el número de elementos de pórtico.  
+Estas cargas se especifican como valores de fuerzas concentradas aplicadas al elemento de pórtico
+en las direcciones del sistema de coordenadas local del elemento de pórtico
+a una distancia <i>x</i> del nodo <i>N1</i> del elemento de pórtico.  
+</li>
+<li><b>Cargas distribuidas trapezoidalmente</b><br>
+Pueden aplicarse cargas distribuidas trapezoidalmente
+sobre una parte de la luz de los elementos de pórtico.
+Pueden especificarse hasta diez cargas trapezoidales por elemento de pórtico.  
+Las cargas distribuidas trapezoidalmente tienen componentes en la dirección local <i>x</i>,
+la dirección local <i>y</i> y la dirección local <i>z</i>.
+Las cargas distribuidas trapezoidalmente se especifican mediante las distancias a lo largo del
+eje local <i>x</i> donde empieza y termina la carga, y
+mediante el valor de la carga en la posición inicial y en la final.<br>
+La posición inicial de una carga trapezoidal debe ser mayor que 0 y menor
+que la posición final de la carga trapezoidal.
+La posición final de una carga trapezoidal debe ser mayor que el
+valor inicial de la carga trapezoidal y menor
+que la longitud del elemento de pórtico.
+Las fuerzas en los extremos calculadas a partir de cargas trapezoidales incluyen los efectos de
+deformación por cortante cuando se incorporan los efectos de deformación por cortante.  
+</li>
+<li><b>Cargas térmicas</b><br>
+Las cargas térmicas suponen un gradiente de temperatura lineal a traves de las secciones.
+Las cargas térmicas se especifican mediante valores del coeficiente de expansión térmica,
+la profundidad de la sección en la dirección local <i>y</i>, 
+la profundidad de la sección en la dirección local <i>z</i>, 
+y los cambios de temperatura en
+la superficie <i>+y</i>, 
+la superficie <i>-y</i>, 
+la superficie <i>+z</i> y
+la superficie <i>-z</i>. 
+Las cargas térmicas se aplican a lo largo de todo el elemento de pórtico.  
+</li>
+<li><b>Desplazamientos impuestos</b><br>
+Los desplazamientos y giros nodales estáticos solo pueden imponerse en los grados de libertad con reacción.
+Los desplazamientos y giros nodales estáticos se especifican en el sistema de coordenadas global <i>X-Y-Z</i>
+de la estructura.  
+</li>
+</ul>
+</p>
+
+<p>
+Se pueden analizar hasta treinta casos de carga estática especificando
+<a href="#Variables">la variable nL</a>
+en el
+<a href="#InputData">fichero de datos de entrada</a>,
+y especificando los siete tipos de cargas para cada caso de carga, como se muestra en
+el <a href="../examples/exA.3dd">ejemplo A de Frame3DD</a> y en el
+<a href="../examples/exB.3dd">ejemplo B de Frame3DD</a>.
+</p>
+
+<p>
+Puede especificarse más de una carga del mismo tipo sobre el mismo elemento o nodo.   
+Por ejemplo, pueden aplicarse una o más cargas distribuidas trapezoidalmente al
+mismo elemento de pórtico en el mismo caso de carga.   
+</p>
+
+<p>
+Siempre que la deformación unitaria axial media en una conexión de un elemento de pórtico (<i>Nx/(EAx)</i>) supere 0,001 (0,1 %) en valor absoluto, se muestra un mensaje de aviso que indica el nivel de deformación y el elemento en cuestion.   
+La mayoría de los materiales estructurales plastifican con deformaciones entre el 0,1 % y el 0,2 %.  
+Cuando aparece este mensaje de aviso, es probable que la estructura esté sobrecargada y las cargas deberían reducirse.
+Tenga en cuenta que esta comprobación de elementos sobrecargados proporciona una comprobación de tensión aproximada.
+Una comprobación de tensión más completa calcularía las tensiones y deformaciones combinadas de axil, cortante, torsión
+y flexión dentro de cada elemento.   
+Tal comprobación requiere información adicional de la sección transversal: 
+los módulos de sección y las dimensiones de la sección,
+tal como se describe en las secciones 7.13 y 7.14 de más abajo.  
+</p>
+
+<p>
+La estabilidad estática de muchas estructuras depende de un nivel de pretensado
+dentro de la estructura.   En tales análisis geométricamente no lineales,
+las estructuras pretensadas pueden modelarse especificando un enfriamiento uniforme en todos los elementos pretensados.   El valor del cambio de temperatura correspondiente a una fuerza de tracción de pretensado deseada depende de la rigidez de los 
+componentes del sistema estructural y puede determinarse con unas pocas iteraciones.
+Como estimación inicial, ponga el cambio de temperatura en 
+(<i>-T</i>)/(<i>a E Ax</i>),  
+donde <i>T</i> es el valor de la tracción de pretensado deseada del elemento de pórtico,
+<i>a</i> es el coeficiente de expansión térmica,
+<i>E</i> es el módulo de elasticidad, y
+<i>Ax</i> es el área de la sección transversal del elemento de pórtico.  
+La sección 8, más abajo, describe como se analizan las cargas térmicas (de pretensado) antes 
+de analizar la respuesta a las cargas mecánicas.  
+</p>
+
+<h3> 7.10 Análisis dinámico modal </h3>
+
+<p>
+El análisis de <b>Frame3DD</b> incluira opcionalmente un análisis dinámico de los modos naturales de vibración.
+Las propiedades dinámicas pueden obtenerse para la estructura sin tensar o para la tensada
+despreciando o incluyendo los efectos de rigidez geométrica.
+La masa puede modelarse usando la matriz de masa consistente o la
+matriz de masa concentrada.
+</p>
+
+<p>
+Las frecuencias naturales y las formas modales del pórtico estructural pueden calcularse a partir de las matrices de rigidez y de masa usando el método de Stodola o
+el método de Jacobi.    El método de solución y la tolerancia de convergencia de estos métodos iterativos se
+especifica en el fichero de datos de entrada.
+La densidad de masa de cada elemento se especifica junto con los demas datos del elemento.  
+Si se va a realizar un análisis dinámico modal,
+el fichero de datos de entrada también puede especificar
+cualquier masa adicional transportada por los elementos de pórtico, y masa o inercia extra
+concentrada en los nodos. 
+Un conjunto especificado de modos puede animarse dentro de gnuplot.
+</p>
+
+<p>
+<b>Frame3DD</b> tiene la capacidad de calcular las frecuencias naturales
+y las formas modales de pórticos que están
+totalmente restringidos, parcialmente restringidos o completamente sin restringir.
+Los pórticos parcialmente restringidos tienen hasta seis modos rígidos de cuerpo independientes.
+Un pórtico completamente sin restringir tiene seis modos rígidos de cuerpo independientes.
+Las matrices de rigidez de
+estructuras parcialmente restringidas y completamente sin restringir no son invertibles.
+Tales configuraciones estructurales no pueden soportar cargas estáticas.
+además, los métodos numéricos usados para calcular las
+frecuencias naturales y las formas modales suponen que la matriz de rigidez
+es invertible.
+Un truco numérico llamado "desplazamiento de frecuencias" evita esta dificultad.
+Suponiendo que la matriz de masa [<i>M</i>] es
+invertible, y dado un escalar positivo <i>suficientemente grande</i> <i>s</i>, la matriz [[<i>K</i>] + <i>s</i>[<i>M</i>]] es invertible,
+incluso si la matriz de rigidez [<i>K</i>] no lo es.
+así, para el propósito de calcular las frecuencias naturales de pórticos
+con modos rígidos de cuerpo, [<i>K</i>] se sustituye por
+[[<i>K</i>]+s[<i>M</i>]].
+Las frecuencias naturales deseadas
+se desplazan una cantidad igual a la variable "shift", <i>s</i>,
+y pueden desplazarse de vuelta una vez encontradas las frecuencias naturales y las formas modales.
+Las formas modales no cambian con este "desplazamiento."
+Si las frecuencias naturales se calculan como "nan" (no es un número)
+pruebe a aumentar el valor de la variable de desplazamiento de frecuencias
+bien en el fichero de datos de entrada o usando la
+<a href="#commandline">opción de línea de comandos <i>-f</i></a>.
+Los modelos estructurales parcialmente restringidos o sin restringir no deben 
+incluir efectos de rigidez geométrica.    
+</p>
+
+<p>
+Se realiza una comprobación de Sturm para determinar si se paso por alto algún valor propio.
+</p>
+
+<p>
+Si no se va a realizar un análisis dinámico, basta con poner a cero (0) la
+<a href="#Variables"<i>variable nM</i></a> (el número de modos deseados).
+Si <i>nM</i> se pone a cero,
+<b>Frame3DD</b> dejará de leer el fichero de entrada en este punto.
+Si <i>nM</i> se pone a cero, no hace falta dar valores numéricos para las magnitudes posteriores a la variable <i>nM</i>.  
+<!--
+(See the
+<a href="#InputData"><b>Input Data Format</b></a> specification and
+<a href="#Variables"><b>Variable Definitions</b></a>
+below.)
+-->
+</p>
+
+<h3> 7.11 Condensación de matrices</h3>
+
+<p>
+Pueden calcularse matrices de rigidez y de masa de orden reducido mediante condensación estática,
+condensación dinámica o condensación modal.  Las matrices de masa
+y de rigidez condensadas se guardan en ficheros de texto llamados Kc y Mc.  
+El método de condensación dinámica 
+es la generalización de Paz de la condensación de Guyan, de modo que las matrices condensadas coinciden exactamente con la frecuencia
+fundamental de la estructura original. 
+(Véase la referencia <a href="http://dx.doi.org/10.2514/3.48498">15</a>.)
+El método de condensación modal
+es un método de pseudoinversa de la matriz modal, y las matrices de masa y
+rigidez condensadas resultantes pueden estar mal condicionadas.  La pseudoinversa de la matriz
+modal se calcula mediante un método de regularización que mejora algo
+el condicionamiento de las matrices de masa y rigidez condensadas.
+</p>
+
+<h3> 7.12 Convención de signos de las fuerzas en los extremos</h3>
+
+<p>
+Las fuerzas en los extremos de los elementos de pórtico listadas en el fichero de datos de salida siguen una
+convención de signos determinada por el sistema de coordenadas local del elemento de pórtico.
+El sistema de coordenadas local del elemento de pórtico tiene su origen en el nodo 1 del elemento de pórtico.   
+El eje local <i>x</i> está sobre el elemento, del nodo 1 al nodo 2.  
+Los ejes locales <i>y</i> y <i>z</i> están alineados con los ejes principales de la sección transversal del elemento de pórtico.   
+Las fuerzas en los extremos se designan como
+<i>Nx</i>, <i>Vy</i>, <i>Vz</i> para la fuerza axial y los cortantes en los extremos 
+en las direcciones locales <i>y</i> y <i>z</i>; y 
+<i>Tx</i>, <i>My</i>, <i>Mz</i> para el momento torsor y los momentos flectores
+alrededor de los ejes locales <i>y</i> y <i>z</i>.  
+La convención de signos de las fuerzas en los extremos se muestra en la figura siguiente.
+Las flechas de doble punta siguen la "regla de la mano derecha."
+
+<img src="img/sign_convention.png" align="center" width="800" border="0">
+<br>
+</p>
+
+<p>
+Los signos matemáticos de las fuerzas en los extremos de la barra son 
+relativos a los ejes locales <i>x-y-z</i> del elemento de pórtico
+y designan la dirección de la fuerza a lo largo de esos ejes.  
+Un <i>Nx</i> positivo en el nodo 1
+de la barra es de compresión, mientras que un <i>Nx</i> negativo en el nodo 2 también es
+de compresión.  Lo contrario se cumple para la tracción.
+Los datos de salida indican una "t" o una "c" junto a las fuerzas axiales (<i>Nx</i>)
+para ayudar a aclarar si la fuerza en el extremo está poniendo el elemento de pórtico
+en <b>t</b>tracción o <b>c</b>ompresión.  
+Un elemento de pórtico con <i>My</i> positivo en el nodo 1 y <i>My</i> negativo en el nodo 2
+tiene curvatura positiva en el plano <i>x-z</i>.  
+Un elemento de pórtico con <i>Mz</i> negativo en el nodo 1 y <i>Mz</i> positivo en el nodo 2
+tiene curvatura positiva en el plano <i>x-y</i>.  
+</p>
+
+<h3> 7.13 Fuerzas internas y desplazamientos transversales de los elementos de pórtico</h3>
+
+<p>
+<b>Frame3DD</b> genera opcionalmente ficheros de datos de salida que listan, para cada elemento de pórtico, el axil
+interno, los cortantes, la torsión y los momentos flectores, y los
+desplazamientos transversales.   
+Estas magnitudes se tabulan en incrementos de longitud <i>dx</i> especificados por el usuario
+a lo largo del eje local <i>x</i> de cada elemento de pórtico.   
+Si el incremento del eje <i>x</i>, <i>dx</i>, se especifica con el valor "-1"
+se omite el cálculo de las fuerzas internas
+y los desplazamientos transversales de los elementos.  
+En caso contrario, se escribe un fichero de fuerzas internas por cada caso de carga.
+Para elementos de pórtico de longitud menor que <i>dx</i>, las fuerzas internas y los
+desplazamientos se calculan en <i>x</i>=0 y <i>x=L</i>.
+Si el fichero de datos de salida del análisis Frame3DD
+se llama <b>MyResultsA.out</b>, entonces los ficheros de datos de fuerzas internas
+se llaman automáticamente 
+<b>MyResultsA.if01</b> para el caso de carga 1, 
+<b>MyResultsA.if02</b> para el caso de carga 2, y así sucesivamente. 
+Los datos de fuerzas internas contienen una sección para cada elemento de pórtico.
+Cada sección tiene once columnas, como sigue:
+<ul>
+<li> columna A: (x) datos del eje <i>x</i> con un incremento del eje <i>x</i> especificado por el usuario, <i>dx</i>.
+<li> columna B: (Nx) fuerza axial del elemento de pórtico a lo largo del eje local <i>x</i> 
+<li> columna C: (Vy) cortante del elemento de pórtico en la dirección local <i>y</i>
+<li> columna D: (Vz) cortante del elemento de pórtico en la dirección local <i>z</i>
+<li> columna E: (Tx) torsión del elemento de pórtico alrededor del eje local <i>x</i>
+<li> columna F: (My) momentos flectores del elemento de pórtico alrededor del eje local <i>-y</i>
+<li> columna G: (Mz) momentos flectores del elemento de pórtico alrededor del eje local <i>z</i>
+<li> columna H: (Dx) desplazamiento axial del elemento de pórtico en la dirección local <i>x</i>
+<li> columna I: (Dy) desplazamiento transversal del elemento de pórtico en la dirección local <i>y</i>
+<li> columna J: (Dz) desplazamiento transversal del elemento de pórtico en la dirección local <i>z</i>
+<li> columna K: (Rx) giro de torsión del elemento de pórtico alrededor del eje local <i>x</i> 
+</ul>
+</p>
+<p>
+Los datos del fichero de fuerzas internas de los elementos de pórtico van separados por tabuladores.  
+El fichero de fuerzas internas de los elementos de pórtico 
+puede representarse con gnuplot, puede leerse con un programa de hoja de cálculo,
+puede leerse con Matlab o puede leerse con su propio programa
+para un postprocesado o visualización posterior.   aquí se muestra un ejemplo
+de las primeras líneas de un fichero de fuerzas internas.
+En este ejemplo, el incremento del eje <i>x</i>, <i>dx</i>, tiene una longitud de 10 mm.
+</p>
+
+<img src="img/InternalForces.png" align="center" border="0">
+<br>
+
+<p>
+La información de cabecera de cada elemento de pórtico contiene el número del elemento (columna B),
+los nodos extremos del elemento (columnas C y D), las coordenadas de los nodos extremos (columnas E a J),
+y el número de incrementos del eje <i>x</i> del elemento de pórtico (columna K).   
+La cabecera también incluye una lista de las fuerzas y momentos internos máximos y mínimos, y de los desplazamientos máximos y mínimos del elemento.  
+Los datos de esta parte de la cabecera van precedidos del carácter '@', para facilitar el análisis de este fichero de datos.  
+El último carácter de la cabecera antes de los datos de fuerzas internas es un carácter '~', también para facilitar el análisis de los datos. 
+En la figura anterior, <i>nx</i> es 181 (K,10), lo que indica que los datos del elemento siguiente están tabulados en 181 incrementos a lo largo del eje local <i>x</i>.  
+</p>
+
+<p>
+El cálculo de las fuerzas internas de los elementos es coherente con un análisis elástico lineal.   
+Las fuerzas y los desplazamientos internos tendrán cierto error si los efectos de rigidez geométrica son significativos y se incluyen en el análisis.
+</p>
+
+<p>
+Los datos de este fichero bastan para representar la malla sin deformar, la malla deformada, y los gráficos de fuerzas internas, torsiones y momentos
+superpuestos sobre la malla estructural.
+</p>
+
+<p>
+La convención de signos de las fuerzas internas y de los desplazamientos transversales es la siguiente:
+<ul>
+<li> Una fuerza axial interna positiva (Nx) es de tracción.
+<li> Los cortantes internos positivos (Vy y Vz) van en las direcciones positivas <i>y</i> y <i>z</i> en las superficies <i>x</i> positivas.
+<li> Una torsión interna positiva (Tx) es antihoraria alrededor del eje <i>x</i> positivo.  
+<li> Los momentos flectores positivos (My y Mz) producen una deformación por flexión de curvatura positiva en los planos <i>x-z</i> e <i>x-y</i>.  
+<li> Los desplazamientos transversales positivos (Dy y Dz) van en las direcciones positivas <i>y</i>
+e <i>z</i>.
+</ul>
+</p>
+
+<p>
+La convención de signos de las fuerzas internas se ilustra más abajo:<br>
+
+<img src="img/IntForceSign.png" align="center" border="0">
+<br>
+</p>
+
+<p>
+Las fuerzas internas y los desplazamientos transversales
+se calculan mediante integración numérica de las
+cargas distribuidas en los elementos de pórtico.   
+Se ha implementado un método de integración trapezoidal corregido  
+de modo que los datos de fuerzas internas y desplazamientos transversales coincidan con las
+fuerzas internas conocidas y los desplazamientos de nodo en ambos extremos de cada elemento de pórtico.  
+Las fuerzas y los desplazamientos internos calculados con
+una longitud de incremento, <i>dx</i>, menor son más precisos.  
+En general, un valor de <i>dx</i> igual entre el uno por ciento y el diez por ciento de la
+longitud tipica de un elemento de pórtico es suficientemente preciso.  
+</p>
+
+<h3> 7.14 Comprobación de tensiones </h3>
+
+<h4> 7.14.1 Módulo de sección y constante de cortante por torsión </h4>
+
+<p>
+Las propiedades de sección necesarias para el análisis elástico de pórticos son
+<i>Ax</i>, <i>Asy</i>, <i>Asz</i>, <i>Jxx</i>, <i>Iyy</i> e <i>Izz</i>,
+como se describe en la sección 7.4.  
+Para calcular las tensiones a partir de las fuerzas en los extremos de los elementos,
+se necesitan las siguientes propiedades de sección:
+<ul>
+<li> área de la sección, <i>Ax</i> , 
+<li> área de cortante de la sección, <i>Asy</i> y <i>Asz</i> , 
+<li> módulo de sección, <i>Sy</i> y <i>Sz</i> , y
+<li> Constante de cortante por torsión, <i>C</i> . 
+</ul>
+</p>
+<p>
+Las unidades de <i>Sy</i>, <i>Sz</i> y <i>C</i> son longitud al cubo
+(como in<sup>3</sup> o mm<sup>3</sup>).  
+Remitiendo al texto y las figuras de la sección 7.4, los módulos de sección y las constantes de cortante por torsión se encuentran como sigue:
+</p>
+
+<p>
+Tubo circular (radio exterior= <i>R<sub>o</sub></i>, radio interior = <i>R<sub>i</sub></i>):
+<ul>
+<li> <i> Sy  =  Sz  =  Iyy / R<sub>o</sub>  =  Izz / R<sub>o</sub></i>
+<li> <i> C = Jxx / R<sub>o</sub></i>
+</ul>
+</p>
+
+<p>
+Tubo cuadrado (dimensión exterior = <i>b</i> x <i>b</i>, espesor de pared = <i>t</i>):
+<ul>
+<li> <i> Sy  =  Sz  =  Iyy / (b/2)  =  Izz / (b/2)</i>
+<li> <i> C = 2 t ( b-t )<sup>2</sup></i>
+</ul>
+</p>
+
+<p>
+Tubo rectangular (dimensión exterior = <i>a</i> x <i>b</i>, espesor de pared = <i>t</i>):
+<ul>
+<li> <i> Sy  =  Iyy / ( b/2 ) </i>
+<li> <i> Sz  =  Izz / ( a/2 )</i>
+<li> <i> C = 2 t (a-t) (b-t)</i>
+</ul>
+</p>
+
+<p>
+Secciones en I (peralte = <i>d</i>, ancho = <i>b</i>, espesor del ala = <i>t</i>, espesor del alma = <i>w</i>):
+<ul>
+<li> <i> Sy  =  Iyy / ( d/2 ) </i>
+<li> <i> Sz  =  Izz / ( b/2 )</i>
+<li> <i> C = Jxx / ( 1.28 t )</i> ... suponiendo <i> t > w </i>
+</ul>
+</p>
+
+<p>
+<b>Nota:</b> Las secciones comerciales tienen esquinas redondeadas.   Las especificaciones del fabricante para las propiedades de la sección transversal tienen en cuenta que las esquinas de las secciones transversales son redondeadas.   Por tanto, deben usarse las especificaciones del fabricante para las propiedades de la sección siempre que estén disponibles.   En la sección 7.4 se dan algunas propiedades de sección tabuladas.
+</p>
+
+
+<h4> 7.14.2 Tensión axial </h4> 
+
+<p>
+Dadas las propiedades de sección <i>Ax</i>, <i>Sy</i> y <i>Sz</i>,  
+las tensiones axiales en los extremos de los elementos de pórtico pueden acotarse como sigue:
+</p>
+
+<p>
+En el extremo (1) de un elemento de pórtico, la tensión máxima de flexión más axial de tracción en el elemento de pórtico no es mayor que:
+<ul>
+<li><i>-Nx<sub>1</sub> / Ax  +  abs(Myy<sub>1</sub>) / Sy  +  abs(Mzz<sub>1</sub>) / Sz</i>
+</ul>
+</p>
+<p>
+En el extremo (2), la tensión máxima de flexión más axial de tracción en el elemento de pórtico no es mayor que:
+<ul>
+<li><i>+Nx<sub>2</sub> / Ax  +  abs(Myy<sub>2</sub>) / Sy  +  abs(Mzz<sub>2</sub>) / Sz</i>
+</ul>
+</p>
+<p>
+Un indicador "c" en los valores "Nx" del fichero de datos de salida de Frame3DD indica compresión.
+Un indicador "t" en los valores "Nx" indica tracción.
+</p>
+
+<h4> 7.14.3  Tensión cortante </h4> 
+
+<p>
+Dadas las propiedades de sección <i>Asy</i>, <i>Asz</i> y <i>C</i>,
+las tensiones axiales en los extremos de los elementos de pórtico pueden aproximarse como sigue:
+</p>
+
+<p>
+En el extremo (1), la tensión cortante en el eje local y (en promedio) es aproximadamente:
+<ul>
+<li> <i>abs(Vy<sub>1</sub>) / Asy  +  abs(Txx<sub>1</sub>) / C</i>
+</ul>
+</p>
+<p>
+En el extremo (1), la tensión cortante en el eje local z (en promedio) es aproximadamente:
+<ul>
+<li><i>abs(Vz<sub>1</sub>) / Asz  +  abs(Txx<sub>1</sub>) / C</i>
+</ul>
+</p>
+<p>
+Y de igual modo para el extremo (2).
+</p>
+
+
+<a name="numerical"/><h2>8. Detalles numéricos</h2>
+
+<p>
+<b>Frame3DD</b> no impone ningún limite al número de grados de libertad.
+La asignación dinámica de memoria se realiza con las rutinas de dominio público
+que se encuentran en Press, W.H., et al,  <i>Numerical Recipes In C</i>, (Cambridge, Inglaterra: Cambridge University Press, 1991).
+</p>
+
+<p> 
+<b>Frame3DD</b> analiza la respuesta solo a las cargas térmicas antes de
+resolver la respuesta a la combinación de cargas térmicas y
+cargas mecánicas.
+De este modo, las cargas térmicas pueden usarse para simular el efecto de
+la pretensión en estructuras, lo que puede aportar rigidez geométrica.     
+Para cada caso de carga, <b>Frame3DD</b> lleva a cabo los siguientes ocho pasos:
+<ol>
+<li> Monte la matriz de rigidez estructural elástica de la estructura sin tensar, <i>K(D=0)</i>.
+
+<li>Calcule los desplazamientos de los nodos debidos a las cargas térmicas, <i>F<sup>t</sup></i>,  mediante un análisis elástico lineal,
+<i>K<sub>qq</sub> (0) D<sup>t</sup><sub>q</sub> = F<sup>t</sup><sub>q</sub></i>.
+
+<li> Si se van a considerar los efectos de rigidez geométrica,
+<ul>
+<li>Calcule las fuerzas en los extremos de los elementos a partir de los desplazamientos debidos a las cargas térmicas, <i>Q(D<sup>t</sup>)</i>.
+<li>Monte de nuevo la matriz de rigidez estructural
+haciendo uso de
+las fuerzas axiales de los elementos que surgen de las cargas térmicas, <i>K(D<sup>t</sup>)</i>.
+</ul>
+
+<li>Calcule los desplazamientos de los nodos debidos solo a las cargas mecánicas, <i>F<sup>m</sup></i>, incluidos los desplazamientos de nodo impuestos, 
+<i>K<sub>qq</sub> (D<sup>t</sup>) D<sup>m</sup><sub>q</sub> = F<sup>m</sup><sub>q</sub> - K<sub>qr</sub> (D<sup>t</sup>) D<sub>r</sub></i>.
+<br>
+(Para un análisis lineal-elástico que desprecie la rigidez geométrica, <i>K = K(0)</i>.)
+
+<li>Sume los desplazamientos de los nodos debidos a las cargas mecánicas a los desplazamientos debidos a las cargas térmicas,
+<i>D<sup>1</sup> = D<sup>t</sup>  + D<sup>m</sup></i>, <br>
+y combine las cargas térmicas y mecánicas, 
+<i>F = F<sup>t</sup>  + F<sup>m</sup></i>. 
+
+<li>Calcule las fuerzas en los extremos de los elementos a partir de los desplazamientos debidos a las cargas térmicas y mecánicas combinadas, <i>Q(D<sup>1</sup>)</i>.
+
+<li> Si se van a considerar los efectos de rigidez geométrica,
+realice un análisis de segundo orden
+mediante iteraciones cuasi Newton-Raphson para converger hacia los desplazamientos que satisfacen el equilibrio
+(Empezando por <i>i</i>
+=1).
+<ol>
+<li> Monte de nuevo la matriz de rigidez estructural,
+ahora haciendo uso de las fuerzas axiales de los elementos que surgen de las cargas térmicas y mecánicas combinadas,
+<i>K(D<sup>(i)</sup>)</i>,
+<li> Calcule el error de equilibrio en los desplazamientos <i>D<sup>(i)</sup></i>:
+<i>dF<sub>q</sub><sup>(i)</sup> = F<sub>q</sub> - K<sub>qq</sub>(D<sup>(i)</sup>) D<sub>q</sub><sup>(i)</sup> - K<sub>qr</sub>(D<sup>(i)</sup>) D<sub>r</sub> </i>
+<li> Calcule el criterio del error de equilibrio relativo cuadratico medio || <i>dF<sub>q</sub><sup>(i)</sup></i> || / || <i>F<sub>q</sub> </i> || 
+<li> Resuelva los desplazamientos incrementales, <i>dD<sup>(i)</sup></i>:
+<i> K<sub>qq</sub>(D<sup>(i)</sup>) dD<sub>q</sub><sup>(i)</sup> = dF<sub>q</sub><sup>(i)</sup> </i>
+
+<li> Incremente los desplazamientos: <i> D<sub>q</sub><sup>(i+1)</sup> = D<sub>q</sub><sup>(i)</sup> + dD<sub>q</sub><sup>(i)</sup></i>
+<li> Calcule las fuerzas en los extremos de los elementos a partir de los desplazamientos debidos a las cargas térmicas y mecánicas combinadas, <i>Q(D<sup>(i)</sup>)</i>.
+<li>Las iteraciones de Newton-Raphson han convergido cuando el error de equilibrio relativo cuadratico medio (la raíz cuadrada media de <i>dF<sub>q</sub><sup>(i)</sup></i> dividida por la raíz cuadrada media de <i>F<sub>q</sub></i> calculada en el paso 3 de arriba) es menor que la tolerancia especificada. <br>
+La tolerancia de convergencia se toma como la tolerancia de convergencia del análisis dinámico modal.
+El valor por defecto es 10<sup>-9</sup>.
+</ol>
+<li> Calcule las fuerzas de reacción para la solución convergida:
+<i>R<sub>r</sub><sup></sup>
+ = K<sub>rq</sub>(D<sup>(i)</sup>) D<sub>q</sub><sup>(i)</sup> + K<sub>rr</sub>(D<sup>(i)</sup>) D<sub>r</sub> - F<sub>r</sub> </i>
+<p>
+notación:
+</p>
+<ul>
+<li> el subíndice <i>q</i> indica el conjunto de coordenadas de desplazamiento
+<li> el subíndice <i>r</i> indica el conjunto de coordenadas de reacción
+<li> el superíndice <i>(i)</i> indica el número de iteración
+<li> <i>D<sub>q</sub><sup>(i)</sup> </i>   es el vector de desplazamientos desconocidos
+en la iteración <i>i</i> 
+<li> <i>D<sub>r</sub></i>   es el vector de desplazamientos impuestos conocidos 
+(en las coordenadas de reacción)
+<li> <i>K(D<sup>(i)</sup>)</i> es la matriz de rigidez, dependiente de
+los desplazamientos en la iteración <i>i</i>
+<li> <i>F<sub>q</sub> </i>     es el vector de cargas aplicadas conocidas (en las coordenadas de desplazamiento) 
+<li> <i>F<sub>r</sub> </i>     es el vector de cargas aplicadas conocidas (en las coordenadas de reacción) 
+<li> <i>R<sub>r</sub> </i>     es el vector de fuerzas de reacción desconocidas para la solución convergida
+<li> <i>dF<sub>q</sub><sup>(i)</sup></i>  es el vector de error de equilibrio en la iteración <i>i</i> 
+<li> <i>dD<sub>q</sub><sup>(i)</sup></i>  es el vector de desplazamientos incrementales en la iteración <i>i</i> 
+<li> <i>D<sub>q</sub><sup>(i+1)</sup></i>  es el vector de desplazamientos desconocidos en la iteración <i>i+1</i>
+<li> <i>Q(D<sup>(i)</sup>)</i>  es el conjunto de fuerzas en los extremos de los elementos en la iteración <i>i</i>
+</ul>
+</ol>
+</p>
+
+<img src="img/Newton-Raphson1.png" align="center" border="0">
+<br>
+
+<p>
+El análisis de segundo orden realizado en los pasos 7.1 a 7.6 se ilustra antes y se describe con más detalle en
+la sección 4.5 de la referencia <a href="http://www.amazon.com/Structural-Stability-Implementation-Wai-Kai-Chen/dp/0135005396/">4</a>.
+</p>
+
+<p>
+Las soluciones de los sistemas de matrices lineales (pasos 2, 4 y 7.3) se obtienen mediante una
+descomposición LDL' con sustitución hacia atrás, con atajos de matriz dispersa y
+mejora iterativa para aumentar la velocidad y la precisión.
+Las mejoras iterativas de la solución de <i>[K]{dD} = {dF}</i> 
+se obtienen (tanto para problemas linealmente elásticos como geométricamente no lineales)
+resolviendo iterativamente
+<i>[K<sub>qq</sub>]{r<sub>q</sub>}<sup>(k)</sup>  = {dF<sub>q</sub>}-[K<sub>qq</sub>]{dD<sub>q</sub>}<sup>(k)</sup>
+-[K<sub>qr</sub>]{dD<sub>r</sub>}<sup>(k)</sup></i>
+con <i>{dD}<sup>(k+1)</sup> = {dD}<sup>(k)</sup> + {r}<sup>(k)</sup>.</i>
+El superíndice <i>(k)</i> es el contador de iteraciones del LDL'.  
+Las iteraciones se detienen cuando la raíz cuadrada media del vector de desplazamientos
+incrementales residual (la raíz cuadrada media de <i>{r}<sup>(k)</sup></i>)
+disminuye menos de un diez por ciento dentro de una iteración del LDL'.
+La matriz de rigidez <i>[K]</i> no cambia dentro de estas iteraciones.  
+</p>
+
+<!-- <p>
+At each LDL' back-substitution iteration,
+the root-mean-square of the residual vector (the root-mean-square of <i>r<sup>(k)</sup></i>) is displayed to the screen as the "LDL' RMS residual."
+</p> -->
+
+
+<p>
+En cada iteración de Newton-Raphson, el error de equilibrio relativo cuadratico medio se
+muestra en pantalla.  Este error es la raíz cuadrada media de
+<i>dF<sub>q</sub><sup>(i)</sup></i> dividida por la raíz cuadrada media de <i>F<sub>q</sub></i>.
+</p>
+
+<p>
+Para la solución convergida, se muestra el valor final de la raíz cuadrada media del desplazamiento incremental residual, <i>r<sup>(k)</sup></i>, 
+y para las soluciones convergidas la raíz cuadrada media de <i>r<sup>(k)</sup></i> es normalmente del orden de 10<sup>-20</sup>.  
+</p>
+
+<!-- 
+<p>
+If the "RMS relative equilibrium precision" is not adequately small
+and geometric stiffness effects <i>are not</i> included in the analysis,
+try including the effects of geometric stiffness by changing
+the geometric stiffness variable <i>geom</i>
+in the Input Data file to <i>1</i> or by using the
+<a href="#commandline"><i>-gOn</i> command line option</a>.
+Conversely, if the "RMS relative equilibrium precision" is not adequately small
+and geometric stiffness effects <i>are</i> included in the analysis,
+try neglecting the effects of geometric stiffness by changing
+the geometric stiffness variable <i>geom</i>
+in the Input Data file to <i>0</i> or by using the
+<a href="#commandline"><i>-gOff</i> command line option</a>.
+</p>
+-->
+
+
+<p>
+Las frecuencias naturales y las formas modales normalizadas en masa de los modos inferiores pueden
+obtenerse mediante un procedimiento de iteración de subespacio de Jacobi generalizado
+o mediante un procedimiento de iteración de Stodola.
+Las iteraciones de subespacio de Jacobi se detienen cuando el error de convergencia de frecuencias es menor que la tolerancia
+de convergencia de frecuencias especificada.  El error de convergencia de frecuencias se define aquí como:
+ <i> error = | f<sub>N</sub><sup>(i)</sup> - f<sub>N</sub><sup>(i-1)</sup> | / f<sub>N</sub><sup>(i)</sup> </i>, 
+donde
+<ul>
+<li><i> f<sub>N</sub><sup>(i)</sup></i>    es la frecuencia natural más alta calculada en la iteración <i>i</i> ,
+<li><i>f<sub>N</sub><sup>(i-1)</sup></i>  es la frecuencia natural más alta calculada en la iteración <i>i-1</i> ,
+</ul>
+</p>
+
+<a name="InputData">
+<h2>9. Formato de los datos de entrada</h2>
+<p>
+Las plantillas de datos de entrada en formatos de texto plano (.3dd) y de hoja de cálculo (.csv) están
+aquí:  <a href="template.3dd">template.3dd</a>
+y aquí:  <a href="template.csv">template.csv</a>
+</p>
+
+<p>
+La primera línea del fichero de datos de entrada debe ser un título de una línea de su análisis.
+Se recomienda escribir el sistema de unidades en el título.   
+El título no debe contener los caracteres '@' ni '~', ya que estos caracteres se usan para analizar el fichero de datos de fuerzas internas.  
+</p>
+
+<pre>
+<span class="f3dd">Plantilla de datos de entrada de Frame3DD - análisis de pórticos estructurales 3D (N,mm,ton)</span>
+
+# esta plantilla indica unidades de newton, milímetro y tonelada
+# pueden especificarse otras unidades si se desea      
+
+
+# datos de nodos ...
+
+<span class="f3dd">nN                        </span># número de nodos
+#.node       coord X  coord Y  coord Z  radio 
+#                mm       mm       mm      mm
+<span class="f3dd">  N[1]           x[1]     y[1]     z[1]    rj[1]    </span>
+<span class="f3dd">    :              :        :        :       :  </span>
+<span class="f3dd">  N[nN]          x[nN]    y[nN]    z[nN]   rj[nN]</span>
+
+
+# datos de reacciones ...
+
+<span class="f3dd">nR                           </span># número de nodos con reacciones
+#.node    X      Y      Z       XX      YY      ZZ       0:libre, 1:fijo
+<span class="f3dd">  N[1]    Rx[1]  Ry[1]  Rz[1]   Rxx[1]  Ryy[1]  Rzz[1]</span>
+<span class="f3dd">    :        :      :      :        :       :       :          </span>
+<span class="f3dd">  N[nR]   Rx[nR] Ry[nR] Rz[nR]  Rxx[nR] Ryy[nR] Rzz[nR]</span>
+
+
+# datos de elementos de pórtico ...
+
+<span class="f3dd">nE                        </span># número de elementos de pórtico 
+
+#.elmnt n1     n2    Ax     Asy     Asz     Jx     Iy     Iz     E     G     alabeo  densidad
+#       .      .     mm^2   mm^2    mm^2    mm^4   mm^4   mm^4   MPa   MPa   deg   tonelada/mm^3
+<span class="f3dd">EL[1]  N1[1]  N2[1]  Ax[1]  Asy[1]  Asz[1]  Jx[1]  Iy[1]  Iz[1]  E[1]  G[1]  p[1]  d[1]</span>
+<span class="f3dd">   :      :      :      :       :       :      :      :      :     :     :     :     :</span>
+<span class="f3dd">EL[nE] N1[nE] N2[nE] Ax[nE] Asy[nE] Asz[nE] Jx[nE] Iy[nE] Iz[nE] E[nE] G[nE] p[nE] d[nE]</span>
+
+<span class="f3dd">shear        </span># 1=Sí, 0=No incluir los efectos de la deformación por cortante
+<span class="f3dd">geom         </span># 1=Sí, 0=No incluir los efectos de la rigidez geométrica
+<span class="f3dd">exagg_static </span># factor de exageración para las deformaciones de la malla estática
+<span class="f3dd">scale        </span># factor de zoom para el gráfico 3D
+<span class="f3dd">dx           </span># longitud del incremento del eje x para los datos de fuerzas internas de los elementos, mm
+              # si dx es -1 entonces se omiten los cálculos de fuerzas internas
+
+
+# datos de cargas ...
+
+<span class="f3dd">nL                        </span># número de casos de carga estática,  1..30
+
+# Comienzo del caso de carga estática 1
+
+# aceleración de la gravedad para la carga de peso propio, mm/s^2 (global)
+#   gX         gY         gZ
+#   mm/s^2     mm/s^2     mm/s^2
+<span class="f3dd">    gX         gY         gZ   </span>
+
+<span class="f3dd">nF                   </span># número de nodos cargados (global)
+#.node  carga X   carga Y   carga Z   momento X  momento Y  momento Z
+#         N        N        N        N.mm      N.mm      N.mm
+<span class="f3dd">  N[1]    Fx[1]    Fy[1]    Fz[1]    Mxx[1]    Myy[1]    Mzz[1]</span>
+<span class="f3dd">    :        :        :        :         :         :         :  </span>
+<span class="f3dd">  N[nF]   Fx[nF]   Fy[nF]   Fz[nF]   Mxx[nF]   Myy[nF]   Mzz[nF]</span>
+
+<span class="f3dd">nU                   </span># número de cargas de elemento uniformemente distribuidas (local)
+#.elmnt  carga X   carga Y   carga Z   cargas uniformes en coordenadas del elemento
+#         N/mm     N/mm     N/mm
+<span class="f3dd">  EL[1]    Ux[1]    Uy[1]    Uz[1]</span>
+<span class="f3dd">    :        :        :        :  </span>
+<span class="f3dd">  EL[nU]   Ux[nU]   Uy[nU]   Uz[nU]</span>
+
+<span class="f3dd">nW                   </span># número de cargas de elemento distribuidas trapezoidalmente (local)
+#       inicio   fin      inicio   fin
+#.elmnt pos'n    pos'n    carga    carga
+#       mm       mm       N/mm     N/mm
+<span class="f3dd">  EL[1]  xx1[1]   xx2[2]   wx1[1]   wx2[1]  </span># posiciones y cargas - eje x local
+<span class="f3dd">         xy1[1]   xy2[2]   wy1[1]   wy2[1]  </span># posiciones y cargas - eje y local
+<span class="f3dd">         xz1[1]   xz2[2]   wz1[1]   wz2[1]  </span># posiciones y cargas - eje z local
+<span class="f3dd">    :       :        :        :        :</span>
+<span class="f3dd">  EL[nW] xx1[nW]  xx2[nW]  wx1[nW]  wx2[nW] </span># x1 y x2: posiciones inicial y final
+<span class="f3dd">         xy1[nW]  xy2[nW]  wy1[nW]  wy2[nW] </span># w1 y w2: carga inicial y carga final
+<span class="f3dd">         xz1[nW]  xz2[nW]  wz1[nW]  wz2[nW] </span># 0 < x1 < x2 < L
+
+<span class="f3dd">nP                   </span># número de cargas concentradas en puntos interiores (local)
+#.elmnt  carga X   carga Y   carga Z   pos'n x  cargas puntuales en coordenadas del elemento 
+<span class="f3dd">  EL[1]    Px[1]    Py[1]    Pz[1]    x[1]      </span>
+<span class="f3dd">    :        :        :        :       :    </span># x = distancia desde la coordenada N1 
+<span class="f3dd">  EL[nP]   Px[nP]   Py[nP]   Pz[nP]   x[nP]  </span># 0 < x < L
+
+<span class="f3dd">nT                   </span># número de elementos de pórtico con cambios de temperatura (local)
+#.elmnt   coef.  prof. y  prof. z  deltaTy+  deltaTy-  deltaTz+  deltaTz-
+#         /deg.C  mm       mm       deg.C     deg.C     deg.C     deg.C
+<span class="f3dd"> EL[1]    a[1]    hy[1]    hz[1]    Ty+[1]    Ty-[1]    Tz+[1]    Tz-[1] </span>
+<span class="f3dd">    :       :        :        :         :         :         :         :   </span>
+<span class="f3dd"> EL[nT]   a[nT]   hy[nT]   hz[nT]   Ty+[nT]   Ty-[nT]   Tz+[nT]   Tz-[nT] </span>
+
+<span class="f3dd">nD                   </span># número de desplazamientos impuestos nD<=nR (global)
+#.node   displ X  displ Y  displ Z  rot'n X    rot'n Y    rot'n Z
+#         mm       mm       mm       radián     radián     radián
+<span class="f3dd">  N[1]    Dx[1]    Dy[1]    Dz[3]    Dxx[1]    Dyy[1]    Dzz[1]</span>
+<span class="f3dd">    :        :        :        :         :         :         : </span>
+<span class="f3dd">  N[nD]   Dx[nD]   Dy[nD]   Dz[nD]   Dxx[nD]   Dyy[nD]   Dzz[nD]</span>
+
+# Fin del caso de carga estática 1
+
+# Comienzo del caso de carga estática 2
+
+# aceleración de la gravedad para la carga de peso propio, mm/s^2 (global)
+#   gX         gY         gZ
+#   mm/s^2     mm/s^2     mm/s^2
+<span class="f3dd">    gX         gY         gZ   </span>
+
+<span class="f3dd">nF                   </span># número de nodos cargados (global)
+#.node  carga X   carga Y   carga Z   momento X  momento Y  momento Z
+#         N        N        N        N.mm      N.mm      N.mm
+<span class="f3dd">  N[1]    Fx[1]    Fy[1]    Fz[1]    Mxx[1]    Myy[1]    Mzz[1]</span>
+<span class="f3dd">    :        :        :        :         :         :         :  </span>
+<span class="f3dd">  N[nF]   Fx[nF]   Fy[nF]   Fz[nF]   Mxx[nF]   Myy[nF]   Mzz[nF]</span>
+
+<span class="f3dd">nU                   </span># número de cargas de elemento uniformemente distribuidas (local)
+#.elmnt  carga X   carga Y   carga Z   cargas uniformes en coordenadas del elemento
+#         N/mm     N/mm     N/mm
+<span class="f3dd">  EL[1]    Ux[1]    Uy[1]    Uz[1]</span>
+<span class="f3dd">    :        :        :        :  </span>
+<span class="f3dd">  EL[nU]   Ux[nU]   Uy[nU]   Uz[nU]</span>
+
+<span class="f3dd">nW                   </span># número de cargas de elemento distribuidas trapezoidalmente (local)
+#       inicio   fin      inicio   fin
+#.elmnt pos'n    pos'n    carga    carga
+#       mm       mm       N/mm     N/mm
+<span class="f3dd">  EL[1]  xx1[1]   xx2[2]   wx1[1]   wx2[1]  </span># posiciones y cargas - eje x local
+<span class="f3dd">         xy1[1]   xy2[2]   wy1[1]   wy2[1]  </span># posiciones y cargas - eje y local
+<span class="f3dd">         xz1[1]   xz2[2]   wz1[1]   wz2[1]  </span># posiciones y cargas - eje z local
+<span class="f3dd">    :       :        :        :        :</span>
+<span class="f3dd">  EL[nW] xx1[nW]  xx2[nW]  wx1[nW]  wx2[nW] </span># x1 y x2: posiciones inicial y final
+<span class="f3dd">         xy1[nW]  xy2[nW]  wy1[nW]  wy2[nW] </span># w1 y w2: carga inicial y carga final
+<span class="f3dd">         xz1[nW]  xz2[nW]  wz1[nW]  wz2[nW] </span># 0 < x1 < x2 < L
+
+<span class="f3dd">nP                   </span># número de cargas concentradas en puntos interiores (local)
+#.elmnt  carga X   carga Y   carga Z   pos'n x  cargas puntuales en coordenadas del elemento 
+<span class="f3dd">  EL[1]    Px[1]    Py[1]    Pz[1]    x[1]      </span>
+<span class="f3dd">    :        :        :        :       :    </span># x = distancia desde la coordenada N1 
+<span class="f3dd">  EL[nP]   Px[nP]   Py[nP]   Pz[nP]   x[nP]  </span># 0 < x < L
+
+<span class="f3dd">nT                   </span># número de elementos de pórtico con cambios de temperatura (local)
+#.elmnt   coef.  prof. y  prof. z  deltaTy+  deltaTy-  deltaTz+  deltaTz-
+#         /deg.C  mm       mm       deg.C     deg.C     deg.C     deg.C
+<span class="f3dd"> EL[1]    a[1]    hy[1]    hz[1]    Ty+[1]    Ty-[1]    Tz+[1]    Tz-[1] </span>
+<span class="f3dd">    :       :        :        :         :         :         :         :   </span>
+<span class="f3dd"> EL[nT]   a[nT]   hy[nT]   hz[nT]   Ty+[nT]   Ty-[nT]   Tz+[nT]   Tz-[nT] </span>
+
+<span class="f3dd">nD                   </span># número de desplazamientos impuestos nD<=nR (global)
+#.node   displ X  displ Y  displ Z  rot'n X    rot'n Y    rot'n Z
+#         mm       mm       mm       radián     radián     radián
+<span class="f3dd">  N[1]    Dx[1]    Dy[1]    Dz[3]    Dxx[1]    Dyy[1]    Dzz[1]</span>
+<span class="f3dd">    :        :        :        :         :         :         : </span>
+<span class="f3dd">  N[nD]   Dx[nD]   Dy[nD]   Dz[nD]   Dxx[nD]   Dyy[nD]   Dzz[nD]</span>
+
+# Fin del caso de carga estática 2
+
+# repita hasta 30 casos de carga estática
+
+
+# datos de análisis dinámico ...
+
+<span class="f3dd">nM      </span># número de modos dinámicos deseados 
+
+# si nM se fija a 0 (cero) se puede omitir el resto de los datos de entrada
+
+<span class="f3dd">Mmethod </span># 1= iteración subespacio-Jacobi, 2= método de Stodola (iteración de matrices)
+<span class="f3dd">lump    </span># 0= matriz de masas consistente, 1= matriz de masas concentrada
+<span class="f3dd">tol     </span># tolerancia de convergencia de frecuencias  aprox 1e-4
+<span class="f3dd">shift   </span># factor de desplazamiento de frecuencias para los modos de cuerpo rígido, ponga 0 para [K] definida positiva
+<span class="f3dd">exagg_modal  </span># exagerar las deformaciones de la malla modal
+
+
+# datos de inercia adicional de nodos ...
+<span class="f3dd">nI      </span># número de nodos con masa adicional de nodo o inercia rotacional
+#.node  masa      inercia XX   inercia YY   inercia ZZ
+#       tonelada  tonelada.mm^2   tonelada.mm^2   tonelada.mm^2
+<span class="f3dd">  N[1]   NMs[1]    NMx[1]       NMy[1]       NMz[1]  </span>
+<span class="f3dd">   :        :         :            :            :    </span># (coordenadas globales)
+<span class="f3dd">  N[nI]  NMs[nI]   NMx[nI]      NMy[nI]      NMz[nI]</span>
+
+
+# datos de masa adicional de elementos de pórtico ...
+<span class="f3dd">nX      </span># número de elementos de pórtico con masa adicional 
+#.elmnt   masa adicional
+#         tonelada
+<span class="f3dd">  EL[1]    EMs[1]</span>
+<span class="f3dd">     :         :   </span>
+<span class="f3dd">  EL[nX]   EMs[nE]</span>
+
+
+# datos de animación de las formas modales ...
+<span class="f3dd">nA                        </span># número de modos a animar, nA 
+# lista de modos a animar, ordenados de forma creciente 
+<span class="f3dd"> anim[1] ... anim[nA]	  </span># esta lista debe omitirse si nA == 0
+<span class="f3dd">pan                       </span># velocidad de desplazamiento de la animación 0 = sin desplazamiento
+
+# datos de condensación de matrices ...
+
+<span class="f3dd">Cmethod </span># método de condensación de matrices ...  0=ninguno, 1=estático, 2=dinámico, 3=modal
+<span class="f3dd">nC      </span># número de nodos condensados
+#.node  X      Y      Z       XX      YY     ZZ   1: condensar; 0: no condensar
+<span class="f3dd">  N[1]  cx[1]  cy[1]  cz[1]   cxx[1]  cyy[1] czz[1]</span>
+<span class="f3dd">   :      :      :      :        :       :       :    </span>
+<span class="f3dd">  N[nC] cx[nC] cy[nC] cz[nC]  cxx[nC] cyy[nC] czz[nC]</span>
+
+<span class="f3dd">  m[1]   m[2]   m[3]  ...      </span># lista de modos que se conservan en la condensación dinámica
+                               # si Cmethod == 1, sólo se conserva el modo m[1].
+                               
+</pre>
+
+<a name="Variables"/><h2>10. Definiciones de las variables</h2>
+
+<pre>
+    a            - Coeficiente de expansión térmica (1/grado)
+    anim         - Lista, por número de modo, de los modos a animar
+    Ax           - Área de la sección transversal de un elemento de pórtico prismático
+                   (El eje x va a lo largo de la longitud del elemento, en coordenadas locales)
+    Asy          - Área de cortante en el eje y local de un elemento de pórtico prismático
+    Asz          - Área de cortante en el eje z local de un elemento de pórtico prismático
+    Cmethod      -  método de condensación de matrices ...  0=ninguno, 1=estático, 2=dinámico, 3=modal
+    cx           - 1: retener el gdl X en el sistema condensado en el nodo J;  0: no retener
+    cy           - 1: retener el gdl Y en el sistema condensado en el nodo J;  0: no retener
+    cz           - 1: retener el gdl Z en el sistema condensado en el nodo J;  0: no retener
+    cxx             - 1: retener la rotación respecto al eje X en el nodo J;  0: no retener
+    cyy          - 1: retener la rotación respecto al eje Y en el nodo J;  0: no retener
+    czz          - 1: retener la rotación respecto al eje Z en el nodo J;  0: no retener
+    Dx           - Desplazamiento impuesto en la dirección global X
+    Dy           - Desplazamiento impuesto en la dirección global Y
+    Dz           - Desplazamiento impuesto en la dirección global Z
+    Dxx          - Rotación impuesta en la dirección global X
+    Dyy          - Rotación impuesta en la dirección global Y
+    Dzz          - Rotación impuesta en la dirección global Z
+    d            - densidad de masa de un elemento de pórtico (usando unidades coherentes).
+    dx           - incremento del eje x para los datos de fuerzas internas de los elementos de pórtico
+    E            - Módulo de elasticidad de un elemento de pórtico
+    EL           - Número de elemento
+    EMs          - masa adicional en un elemento de pórtico, sin incluir la masa propia
+    exagg_modal  - Factor de exageración para los desplazamientos modales en la gráfica
+    exagg_static - Factor de exageración para los desplazamientos estáticos en la gráfica
+    Fx           - Fuerza nodal aplicada exteriormente en la dirección global X
+    Fy           - Fuerza nodal aplicada exteriormente en la dirección global Y
+    Fz           - Fuerza nodal aplicada exteriormente en la dirección global Z
+    G            -  Módulo de elasticidad de cortante del elemento de pórtico i
+    gX           - aceleración de la gravedad en la dirección global X
+    gY           - aceleración de la gravedad en la dirección global Y          
+    gZ           - aceleración de la gravedad en la dirección global Z
+    geom         - 1: incluir los efectos de la rigidez geométrica, 0: no incluirlos.
+    hy           - dimensión de la sección en la dirección de la coordenada y local.
+    hz           - dimensión de la sección en la dirección de la coordenada z local.
+    Iy           - Momento de inercia a flexión respecto al eje y local
+    Iz           - Momento de inercia a flexión respecto al eje z local
+    Jx           - Momento de inercia a torsión de un elemento de pórtico
+    lump         - 1: usar matriz de masas concentrada, 0: usar matriz de masas consistente
+    Mxx          - Momento nodal aplicado exteriormente respecto al eje global X
+    Myy          - Momento nodal aplicado exteriormente respecto al eje global Y
+    Mzz          - Momento nodal aplicado exteriormente respecto al eje global Z
+    m            - lista de modos que se conservan en la condensación dinámica
+    Mmethod      - método de análisis modal 1: Subespacio Jacobi, 2: Stodola
+    N            - Número de nodo
+    N1           - Nodo 1 de un elemento de pórtico
+    N2           - Nodo 2 de un elemento de pórtico
+    NMs          - masa adicional de un nodo para el movimiento de traslación
+    NMx          - inercia rotacional adicional de un nodo respecto a la dirección x global.
+    NMy          - inercia rotacional adicional de un nodo respecto a la dirección y global.
+    NMz          - inercia rotacional adicional de un nodo respecto a la dirección z global.
+    nA           - número de formas modales a Animar, debe ser menor que 20
+    nC           - número de nodos para la Condensación de matrices
+    nD           - número de nodos con Desplazamientos impuestos (nD <= nR)
+    nE           - número de Elementos de pórtico
+    nF           - número de nodos con Fuerzas puntuales o momentos concentrados
+    nI           - número de nodos con masa adicional de nodo o Inercia
+    nL           - número de casos de Carga estática
+    nM           - número de Modos que se calculan
+    nN           - número de Nodos del modelo
+    nP           - número de cargas concentradas en puntos interiores
+    nR           - número de nodos con fuerzas de Reacción
+    nT           - número de elementos de pórtico con cambios de Temperatura
+    nU           - número de cargas uniformemente distribuidas
+    nW           - número de cargas distribuidas trapezoidalmente
+    p            - ángulo de alabeo del elemento de pórtico, en grados
+    pan          - velocidad de desplazamiento del punto de vista durante la animación
+    Px           - carga concentrada puntual en la dirección x local
+    Py           - carga concentrada puntual en la dirección y local
+    Pz           - carga concentrada puntual en la dirección z local
+    Rx           - 1: fuerza de reacción en la dirección global X,  0: libre
+    Ry           - 1: fuerza de reacción en la dirección global Y,  0: libre
+    Rz           - 1: fuerza de reacción en la dirección global Z,  0: libre
+    Rxx          - 1: momento de reacción respecto al eje global X, 0: libre
+    Ryy          - 1: momento de reacción respecto al eje global Y, 0: libre
+    Rzz          - 1: momento de reacción respecto al eje global Z, 0: libre
+    rj           - radio de la esfera rígida del nodo alrededor del nodo i
+    scale        - factor de zoom para el gráfico 3D en gnuplot
+    shear        - 1: incluir las deformaciones por cortante, 0: no incluirlas.
+    shift        - factor de desplazamiento para matrices de rigidez no definidas
+    tol          - tolerancia para encontrar las formas modales ~ 1.e-4
+    Ty+          - cambio de temperatura en la cara +y local del elemento
+    Ty-          - cambio de temperatura en la cara -y local del elemento
+    Tz+          - cambio de temperatura en la cara +z local del elemento
+    Tz-          - cambio de temperatura en la cara -z local del elemento
+    Ux           - carga uniformemente distribuida en la dirección local X
+    Uy           - carga uniformemente distribuida en la dirección local Y
+    Uz           - carga uniformemente distribuida en la dirección local Z
+    wx1          - valor inicial de las cargas distribuidas trapezoidalmente
+                   en la dirección x local
+    wx2          - valor final de las cargas distribuidas trapezoidalmente
+                   en la dirección x local
+    wy1          - valor inicial de las cargas distribuidas trapezoidalmente
+                   en la dirección y local
+    wy2          - valor final de las cargas distribuidas trapezoidalmente
+                   en la dirección y local
+    wz1          - valor inicial de las cargas distribuidas trapezoidalmente
+                   en la dirección z local
+    wz2          - valor final de las cargas distribuidas trapezoidalmente
+                   en la dirección z local
+    xx1          - distancia a lo largo de un elemento de pórtico para el inicio
+                   de las cargas distribuidas trapezoidalmente en la dirección x
+    xx2          - distancia a lo largo de un elemento de pórtico para el final
+                   de las cargas distribuidas trapezoidalmente en la dirección x
+    xy1          - distancia a lo largo de un elemento de pórtico para el inicio
+                   de las cargas distribuidas trapezoidalmente en la dirección y
+    xy2          - distancia a lo largo de un elemento de pórtico para el final
+                   de las cargas distribuidas trapezoidalmente en la dirección y
+    xz1          - distancia a lo largo de un elemento de pórtico para el inicio
+                   de las cargas distribuidas trapezoidalmente en la dirección z
+    xz2          - distancia a lo largo de un elemento de pórtico para el final
+                   de las cargas distribuidas trapezoidalmente en la dirección z
+    x            - coordenada x de un nodo en coordenadas globales
+    y            - coordenada y de un nodo en coordenadas globales
+    z            - coordenada y de un nodo en coordenadas globales
+    xP           - distancia desde N1 hasta la carga concentrada puntual
+
+</pre>
+
+<a name="commandline"/><h2>11. Opciones de la línea de órdenes</h2>
+
+<p>
+<ul>
+<li><b>Frame3DD</b> se ejecuta desde dentro de una
+<a href="http://www.ee.surrey.ac.uk/Teaching/Unix/unix1.html">terminal</a>
+<!-- <a href="LinuxTerminal.pdf"><img src="img/Terminal.jpg" border="0" width="25"></a> -->
+o
+"<a href="http://www.bleepingcomputer.com/tutorials/tutorial76.html#intro">ventana de símbolo del sistema</a>"
+<!-- <a href="http://www.bleepingcomputer.com/tutorials/tutorial76.html#intro">
+<img src="img/WindowsCommandIcon.jpg" border="0" width="25"></a>-->.
+<li><b>Frame3DD</b> puede ejecutarse pidiendo interactivamente los nombres de los ficheros escribiendo ...<br>
+<pre>
+frame3dd
+</pre>
+<li><b>Frame3DD</b> puede ejecutarse sin opciones de la línea de órdenes escribiendo ...<br>
+<pre>
+frame3dd  InFile   OutFile
+</pre>
+<li><b>Frame3DD</b> puede ejecutarse con opciones de la línea de órdenes escribiendo ...<br>
+<pre>
+frame3dd -i InFile -o OutFile [OPTIONS]
+</pre>
+
+ ... donde <tt>[OPTIONS]</tt> sobrescribe los valores del fichero de datos de entrada y puede incluir una o más de las siguientes:
+</p>
+
+<pre>
+ -------------------------------------------------------------------------
+  -i   InFile   nombre del fichero de datos de entrada --- descrito en el manual
+  -o  OutFile   nombre del fichero de datos de salida
+  -h            imprime este mensaje de ayuda y sale
+  -v            muestra la versión del programa, el sitio web, una ayuda breve y sale
+  -a            muestra la versión del programa y el sitio web, y sale
+  -c            sólo comprobación de datos - los datos de salida revisan los de entrada
+  -q            suprime la salida por pantalla excepto los mensajes de advertencia
+  -w            escribe las matrices de rigidez y de masas en los ficheros Ks Kd Md
+  -x            suprime la escritura de 't' o 'c' para el signo de las fuerzas axiales
+  -s  On|Off    On: incluir deformación por cortante u Off: omitir ...
+  -g  On|Off    On: incluir rigidez geométrica u Off: omitir ...
+  -e  value     factor de exageración de la deformación estática para la salida de gnuplot
+  -z            forzar el gráfico X-Y-Z 
+  -l  On|Off    On: matriz de masas concentrada u Off: matriz de masas consistente
+  -f  value     desplazamiento de frecuencias modales para estructuras sin restricción
+  -m   J|S      método de análisis modal: J=Jacobi-Subespacio o S=Stodola
+  -t  value     tolerancia de convergencia para el análisis modal
+  -p  value     velocidad de desplazamiento para la animación de las formas modales
+  -r  value     método de condensación de matrices: 0, 1, 2, o 3
+ -------------------------------------------------------------------------
+</pre>
+
+<li> Ejemplos:<br>
+
+  Mostrar la información de ayuda y salir:
+<pre>
+frame3dd -h
+</pre>
+
+  Suprimir la salida por pantalla:
+<pre>
+frame3dd -i InFile -o OutFile -q
+</pre>
+
+  Incluir la deformación por cortante, sobrescribiendo el valor del fichero de datos de entrada:
+<pre>
+frame3dd -i InFile -o OutFile -sOn
+</pre>
+
+  Incluir la rigidez geométrica y fijar el factor de exageración de la deformación estática, sobrescribiendo los valores del fichero de datos de entrada:
+<pre>
+frame3dd -i InFile -o OutFile -e100 -gOn
+</pre>
+
+  Usar la matriz de masas consistente, fijar el factor de exageración de la deformación estática,
+fijar la velocidad de desplazamiento de la animación, sobrescribiendo los valores del fichero de datos de entrada,
+y forzar el gráfico 3D en gnuplot:
+<pre>
+frame3dd -i InFile -o OutFile -lOff -e100 -p3.4 -z
+</pre>
+</ul>
+
+
+<a name="sourcecode"/><h2>12. Código fuente</h2>
+
+<p>El código fuente está escrito en ANSI C y está ampliamente comentado. El código fuente incluye funciones para el análisis de pórticos, descomposición LDL', descomposición LU, iteración de Newton-Raphson, iteración de subespacio, iteración de Stodola, comprobación de autovalores de Sturm, condensación estática, condensación dinámica y condensación modal.</p>
+
+<pre>
+    nombre de fichero    descripción
+    -------------     -------------------------------
+    main.c          rutinas principales del programa
+    frame3dd.c      análisis de pórticos
+    frame3dd_io.c   funciones de entrada-salida
+    eig.c           análisis de autovalores generalizados
+    HPGmatrix.c     descomposición LU, descomposición LDL', pseudoinversa, 
+    coordtrans.c    transformación de coordenadas
+    HPGutil.c       funciones de color de ansi.sys
+    NRutil.c        reserva dinámica de memoria
+</pre>
+<p>Además del método recomendado con 
+<a href="http://www.scons.org/">SCons</a> (véase <a href="#installrun">más arriba</a>), Frame3DD también puede compilarse directamente con el <a href="http://gcc.gnu.org/">compilador GNU gcc</a>,
+el <a href="http://developer.apple.com/tools/xcode/">compilador Apple Xcode gcc</a>,
+el <a href="http://www.delorie.com/djgpp/"> compilador DJGPP gcc</a>,
+el <a href="http://www.cs.virginia.edu/~lcc-win32/"> compilador LCC-win32</a>
+y el <a href="http://www.mingw.org/"> compilador MinGW gcc</a>.
+</p>
+
+<p>Con GCC, la orden para compilar sin usar el Makefile es:</p>
+
+<pre>
+gcc -O -o frame3dd main.c frame3dd.c frame3dd_io.c HPGmatrix.c coordtrans.c eig.c HPGutil.c NRutil.c -lm
+</pre>
+
+<a name="exitcodes"/><h2>13. Índice de códigos de salida</h2>
+
+<p>
+Cuando Frame3DD termina devuelve un valor entero al sistema que llama a Frame3DD. 
+Un código de salida de 0 (cero) indica una ejecución sin errores.  
+Antes de terminar con un código de salida distinto de cero, Frame3DD escribe un 
+mensaje de error de diagnóstico en "stderr".
+Los valores de los códigos de salida tienen los siguientes significados:
+<ul>
+<li>   0 : ejecución sin errores
+<li>   1 : error desconocido
+<li>   2 : error en las opciones de la línea de órdenes (véase la Sección 11, más arriba)
+<li>   3 : error en la opción de la línea de órdenes para la deformación por cortante -s
+<li>   4 : error en la opción de la línea de órdenes para la rigidez geométrica -g
+<li>   5 : error en la opción de la línea de órdenes para la masa concentrada -l
+<li>   6 : error en la opción de la línea de órdenes para el método de análisis modal -m
+<li>   7 : error en la opción de la línea de órdenes para la tolerancia del análisis modal -t
+<li>   8 : error en la opción de la línea de órdenes para el desplazamiento del análisis modal -f
+<li>   9 : error en la opción de la línea de órdenes para la velocidad de desplazamiento -p
+<li> 10  : error en la opción de la línea de órdenes para la condensación de matrices -r
+<li> 11  : error al abrir el fichero de datos de entrada
+<li> 12  : error al abrir el fichero temporal de datos de entrada depurados para escritura
+<li> 13  : error al abrir el fichero temporal de datos de entrada depurados para lectura
+<li> 14  : error al abrir el fichero de datos de salida
+<li> 15  : error al crear la ruta de los ficheros temporales de datos de salida
+<li> 16  : error al crear el nombre de ruta del fichero temporal de datos de salida
+<li> 17  : error al abrir el fichero de datos de salida .CSV (hoja de cálculo)
+<li> 18  : error al abrir el fichero de datos de salida .M (matlab)
+<li> 19  : error al abrir el fichero de datos de salida de fuerzas interiores para escritura 
+<li> 20  : error al abrir el fichero de datos de salida de fuerzas interiores para lectura 
+<li> 21  : error al abrir el fichero de datos de salida de la malla sin deformar
+<li> 22  : error al abrir el fichero de datos de salida de la malla deformada
+<li> 23  : error al abrir el fichero de guion de trazado para escribir las gráficas del primer caso de carga estática
+<li> 24  : error al abrir el fichero de guion de trazado para añadir los resultados del segundo caso de carga estática y de los siguientes
+<li> 25  : error al abrir el fichero de guion de trazado para añadir las gráficas modales
+<li> 26  : error al abrir el fichero de guion de trazado para añadir las animaciones modales
+<li> 27  : error al abrir el fichero de datos de la malla modal
+<li> 28  : error al abrir el fichero de datos de la animación de la malla modal
+<li> 29  : error al abrir el fichero de depuración de datos de masas , MassData.txt
+<li> 30  : la matriz del sistema de ajuste por curva cúbica de la deformación del elemento no es definida positiva
+<li> 31  : matriz de rigidez estática de la estructura no definida positiva 
+<li> 32  : error en el análisis del problema de autovalores
+<li> 40  : error en el fichero de datos de entrada
+<li> 41  : error de formato de los datos de entrada en los datos de nodos, número de nodo fuera de rango
+<li> 42  : error de formato de los datos de entrada en los datos de nodos o de elementos, nodo no conectado
+<li> 51  : error de formato de los datos de entrada en los datos de elementos de pórtico, número de elemento de pórtico fuera de rango
+<li> 52  : error de formato de los datos de entrada en los datos de elementos de pórtico, número de nodo fuera de rango
+<li> 53  : error de formato de los datos de entrada en los datos de elementos de pórtico, valor de sección negativo
+<li> 54  : error de formato de los datos de entrada en los datos de elementos de pórtico, el área de la sección es 0 (cero)
+<li> 55  : error de formato de los datos de entrada en los datos de elementos de pórtico, el área de cortante y el módulo de cortante son 0 (cero)
+<li> 56  : error de formato de los datos de entrada en los datos de elementos de pórtico, el momento de inercia a torsión es 0 (cero)
+<li> 57  : error de formato de los datos de entrada en los datos de elementos de pórtico, el momento de inercia a flexión es 0 (cero)
+<li> 58  : error de formato de los datos de entrada en los datos de elementos de pórtico, valor de módulo no positivo 
+<li> 59  : error de formato de los datos de entrada en los datos de elementos de pórtico, valor de densidad de masa no positivo 
+<li> 60  : error de formato de los datos de entrada en los datos de elementos de pórtico, el elemento de pórtico empieza y termina en el mismo nodo
+<li> 61  : error de formato de los datos de entrada en los datos de elementos de pórtico, el elemento de pórtico tiene longitud cero
+<li> 71  : error de formato de los datos de entrada en la variable "shear" que especifica la deformación por cortante
+<li> 72  : error de formato de los datos de entrada en la variable "geom" que especifica la rigidez geométrica 
+<li> 73  : error de formato de los datos de entrada en la variable "exagg_static" que especifica la exageración de la malla estática
+<li> 74  : error de formato de los datos de entrada en la variable "dx" que especifica la longitud del incremento del eje x de las fuerzas interiores
+<li> 80  : error de formato de los datos de entrada en los datos de reacciones, número de nodos con reacciones fuera de rango
+<li> 81  : error de formato de los datos de entrada en los datos de reacciones, número de nodo fuera de rango
+<li> 82  : error de formato de los datos de entrada en los datos de reacciones, el dato de reacción no es 1 (uno) ni 0 (cero)
+<li> 83  : error de formato de los datos de entrada en los datos de reacciones, el nodo especificado no tiene reacciones
+<li> 84  : error de formato de los datos de entrada en los datos de reacciones, estructura infra-restringida
+<li> 85  : error de formato de los datos de entrada en los datos de reacciones, estructura totalmente restringida
+<li> 86  : error de formato de los datos de entrada en los datos de inercia adicional de nodos, número de nodo fuera de rango
+<li> 87  : error de formato de los datos de entrada en los datos de masa adicional de vigas, número de elemento de pórtico fuera de rango
+<li> 88  : error de formato de los datos de entrada en los datos de masas, elemento de pórtico con masa no positiva
+<li> 90  : error de formato de los datos de entrada en los datos de condensación de matrices, el número de nodos con grados de libertad condensados es menor que el número total de nodos
+<li> 91  : error de formato de los datos de entrada en los datos de condensación de matrices, número de nodo fuera de rango
+<li> 92  : error de formato de los datos de entrada en los datos de condensación de matrices, número de modo fuera de rango
+<li> 94  : error de formato de los datos de entrada en los datos de condensación de matrices, número de grados de libertad condensados mayor que el número de modos
+<li> 100 : error de formato de los datos de entrada en los datos de cargas
+<li> 101 : el número de casos de carga estática debe ser mayor que cero
+<li> 102 : el número de casos de carga estática debe ser menor que 30
+<li> 121 : error de formato de los datos de entrada en los datos de cargas nodales, número de nodo fuera de rango
+<li> 131 : error de formato de los datos de entrada en los datos de cargas uniformemente distribuidas, el número de cargas uniformes es mayor que el número de elementos de pórtico
+<li> 132 : error de formato de los datos de entrada en los datos de cargas uniformemente distribuidas, número de elemento de pórtico fuera de rango
+<li> 140 : error de formato de los datos de entrada en los datos de cargas distribuidas trapezoidalmente, demasiadas cargas distribuidas trapezoidalmente
+<li> 141 : error de formato de los datos de entrada en los datos de cargas distribuidas trapezoidalmente, número de elemento de pórtico fuera de rango
+<li> 142 : error de formato de los datos de entrada en los datos de cargas distribuidas trapezoidalmente, x1 < 0
+<li> 143 : error de formato de los datos de entrada en los datos de cargas distribuidas trapezoidalmente, x1 > x2
+<li> 144 : error de formato de los datos de entrada en los datos de cargas distribuidas trapezoidalmente, x2 > L
+<li> 150 : error de formato de los datos de entrada en los datos de cargas concentradas interiores, número de cargas concentradas mayor que el número de elementos de pórtico
+<li> 151 : error de formato de los datos de entrada en los datos de cargas concentradas interiores, número de elemento de pórtico fuera de rango
+<li> 152 : error de formato de los datos de entrada en los datos de cargas concentradas interiores, posición x menor que 0 o mayor que L
+<li> 160 : error de formato de los datos de entrada en los datos de cargas térmicas, número de cargas térmicas mayor que el número de elementos de pórtico
+<li> 161 : error de formato de los datos de entrada en los datos de cargas térmicas, número de elemento de pórtico fuera de rango
+<li> 162 : error de formato de los datos de entrada en los datos de cargas térmicas, número de elemento de pórtico fuera de rango
+<li> 171 : error de formato de los datos de entrada en los datos de desplazamientos impuestos, los desplazamientos impuestos sólo pueden aplicarse en coordenadas con reacciones
+<li> 181 : inestabilidad elástica (la matriz de rigidez elástica + geométrica no es definida positiva)
+<li> 182 : deformación grande (la deformación axial media en uno o más elementos es mayor que 0,001)
+<li> 183 : deformación grande e inestabilidad elástica
+<li> 200 : error de reserva de memoria
+<li> 201 : error al abrir un fichero de datos de salida que guarda un vector de "floats"
+<li> 202 : error al abrir un fichero de datos de salida que guarda un vector de "ints"
+<li> 203 : error al abrir un fichero de datos de salida que guarda una matriz de "floats"
+<li> 204 : error al abrir un fichero de datos de salida que guarda una matriz de "doubles"
+<li> 205 : error al abrir un fichero de datos de salida que guarda una matriz simétrica de "floats"
+<li> 206 : error al abrir un fichero de datos de salida que guarda una matriz simétrica de "doubles"
+</ul>
+</p>
+
+
+<a name="enhancements"/>
+<h2>14. Mejoras previstas para versiones futuras</h2>
+
+<ul>
+<li>       Una interfaz gráfica liberable bajo GPL<br>
+<ul>
+ <li> Ya hay disponible una interfaz <b>Sketchup</b> para <b>Frame3DD</b> <a href="http://sketchucation.com/forums/viewtopic.php?t=46405">aquí</a>. (Julio de 2012)
+ <li> <b>FrameEd</b> es una interfaz gráfica para Windows de la versión 20020103 de <b>Frame3DD</b> (3 de enero de 2002).
+ (<a href="#FrameEd">Véase más arriba</a>.)
+ <li> Se ha trabajado en una interfaz gráfica <a href="http://www.trolltech.com/products/qt">Qt</a> (otoño de 2004)<br>
+ <li> Una interfaz Microstran-Viewer está en desarrollo
+<a href="http://svn.code.sourceforge.net/p/frame3dd/code/trunk/src/microstran/">aquí</a>.
+(Verano de 2008)
+ <li> Una interfaz Google-sketchup está en desarrollo <a href="http://www.steelweb.info/whatsnew.htm">aquí</a>
+y posiblemente
+<a href="http://chakkree.blogspot.com/2008_05_01_archive.html">aquí</a>.
+(Verano de 2008)
+<li>Un software de análisis y dimensionamiento de cerchas de madera que utiliza Frame3DD está en desarrollo <a href="http://www.trussoft.com/Home.html">aquí</a> (invierno de 2010).
+</ul>
+<li>       Matriz de masa consistente que incluya los efectos de la deformación por cortante en la inercia rotacional
+<li>       Análisis dinámico en el tiempo con el método HHT-alpha
+<li>       Superposición modal espectral
+<li>       Liberaciones en los nodos extremos de las barras
+<li>       Elementos de pórtico de sección variable linealmente
+<!-- <li>       Membrane elements  -->
+<!-- <li>       Plate elements   -->
+
+<li>       Almacenamiento de matrices dispersas y <a href="http://ascendwiki.cheme.cmu.edu/Survey_of_sparse_matrix_software">solucionadores de matrices dispersas</a>
+<li>       ... sus recomendaciones ... mándeme un correo electrónico
+</ul>
+
+<a name="acknowledgments"/><h2>15. Agradecimientos</h2>
+
+<p>Frame3DD comenzó como un proyecto secundario cuando el autor era estudiante de
+<a href="http://www.ociv.utfsm.cl/docencia/academicos/hjensen.php">
+Héctor Jensen</a> en la asignatura
+<a href="http://www.engin.umich.edu/bulletin/civil/courses.html#section-4">
+CE 512, Teoría de Estructuras</a>, en la
+<a href="http://cee.engin.umich.edu/">Universidad de Migan</a>.
+El desarrollo de Frame3DD se ha visto favorecido por muchas preguntas, observaciones y sugerencias de estudiantes y otros usuarios a lo largo de varios años.
+</p>
+
+<p><b>Frame3DD</b> se desarrolla con el editor de texto libre y abierto
+<a href="http://www.vim.org/"><b>vim</b></a> y el compilador
+<a href="http://gcc.gnu.org/"><b>gcc</b></a>.
+</p>
+
+<p>Si <b>Frame3DD</b> le resulta útil, considere hacer
+una donación a la entidad benéfica de vim,
+<a href="http://iccf-holland.org/">iccf-holland</a>, que proporciona educación
+y atención sanitaria a niños necesitados de Uganda.<br>
+<!-- Donations to <a href="http://iccf-holland.org">iccf-holland</a>
+are tax deductible in Holland, Germany, Canada and in the USA. -->
+</p>
+
+<a name="references"/><h2>16. Referencias</h2>
+
+<p>Este software se desarrolló usando los métodos descritos en los siguientes textos.
+Las dos fuentes principales son los textos de
+<a href="http://www.amazon.com/exec/obidos/tg/detail/-/0534206700/qid=1036162662/sr=1-4/ref=sr_1_4/002-7358683-1549619?v=glance">A. Kassimali</a> y <a href="http://www.amazon.com/exec/obidos/ASIN/0486649482/qid=1003514977/sr=1-1/ref=sr_1_8_1/002-2386037-4350467">J.S. Przemieniecki</a>. Otros libros y articulos relevantes son:
+</p>
+
+<ol>
+<li> Howard G. Allen,
+<a href="http://www.amazon.com/exec/obidos/ASIN/0070841004/qid%3D1010096524/ref%3Dsr%5F11%5F0%5F1/103-4346676-9568602">Background to Buckling</a>,
+McGraw-Hill, 1980.  ASIN: 0070841004
+
+<li> Klaus-Jurgen Bathe,
+<a href="http://www.amazon.com/exec/obidos/ASIN/0133014584/qid=1003515087/sr=1-1/ref=sr_1_27_1/002-2386037-4350467">Finite Element Procedures</a>,
+Prentice-Hall, 1995. ISBN: 0133014584
+
+<li> Arthur P. Boresi, Richard J. Schmidt, and Omar M. Sidebottom,
+<a href="http://www.amazon.com/exec/obidos/ASIN/0471551570/ref=pd_cp_nsr_b_1/002-2386037-4350467">Advanced Mechanics of Materials</a>,
+John Wiley & Sons, 1993.            ISBN: 0471551570
+
+<a name="Chen-1987"/>
+<li> Wai-Fah Chen and E.M. Lui,
+<a href="http://www.amazon.com/Structural-Stability-Implementation-Wai-Kai-Chen/dp/0135005396/">
+Structural Stability: Theory and Implementation</a>,
+Prentice-Hall, 1997, ISBN: 0135005396
+
+<li> Raymond W. Clough and Joseph Penzien,
+<a href="http://www.amazon.com/exec/obidos/ASIN/0070113920/qid%3D1003514837/ref%3Dsr%5F11%5F0%5F1/002-2386037-4350467">Dynamics of Structures</a>,
+McGraw-Hill, 1993.   ASIN: 0070113920
+
+<li> G.R. Cowper,
+<a href="http://scitation.aip.org/getabs/servlet/GetabsServlet?prog=normal&id=JAMCAV000033000002000335000001&idtype=cvips&gifs=yes&ref=no">
+Shear coefficient in Timoshenko's Beam Theory</a>,
+<i> Journal of Applied Mechanics</i> vol. 33, no. 2, pp. 335-346, 1966.
+
+<li> J.P. Den Hartog,
+<a href="http://www.amazon.com/exec/obidos/ASIN/0486654079/qid=1003515697/sr=2-1/ref=sr_2_11_1/002-2386037-4350467">Advanced Strength of Materials</a>,
+Dover Press, 1987.   ISBN: 0486654079
+
+<a name="Dong-IJSS-2010"/>
+<li> S.B. Dong, C. Alpdogan, and E. Taciroglu,
+<a href="http://www.sciencedirect.com/science/article/pii/S0020768310000685">
+Much ado about shear correction factors in Timoshenko beam theory</a>,
+<i>International Journal of Solids and Structures,</i>
+vol. 47, no. 13, pp. 1651-1665, 2010.
+
+<li> Thomas J. R. Hughes,
+<a href="http://www.amazon.com/exec/obidos/ASIN/0486411818/ref=pd_pym_sim_1_2/002-2386037-4350467">The Finite Element Method: Linear Static and Dynamic Finite Element Analysis</a>,
+Dover Press, 2000.   ISBN: 0486411818
+
+<li> T. Kaneko,
+<a href="http://iopscience.iop.org/0022-3727/11/14/010">
+An experimental study on the Timoshenko's shear coefficient for flexurally vibrating beams</a>,
+<i>Journal of Physics, D: Applied Physics</i>, vol 11, no 14, pp 1979-1988, (1978)
+
+<li> Aslam Kassimali,
+<a href="http://www.amazon.com/exec/obidos/tg/detail/-/0534206700/qid=1036162662/sr=1-4/ref=sr_1_4/002-7358683-1549619?v=glance">Matrix Analysis of Structures</a>,
+Brooks/Cole, 1999.   ISBN: 0534206700
+
+<li> Jaroslav Mackerle,
+<a href="http://www.emeraldinsight.com/Insight/viewContentItem.do;jsessionid=AFE435BAE8FB9E5AD60E5AEDC2A3ADB3?contentType=Article&contentId=1455399">
+Finite element linear and nonlinear, static and dynamic analysis of structural
+elements: a bibliography (1992-1995)</a>,
+Engineering Computations, vol. 14, no. 4, pp. 347-440,  1997.
+
+<li> Jaroslav Mackerle,
+<a href="http://www.emeraldinsight.com/Insight/viewContentItem.do;jsessionid=AFE435BAE8FB9E5AD60E5AEDC2A3ADB3?contentType=Article&contentId=878085">
+Finite element linear and nonlinear, static and dynamic analysis of structural
+elements - an addendum - A bibliography (1996-1999)</a>,
+Engineering Computations, vol. 17, no. 3, pp. 274-351,  2000.
+
+<li> William McGuire, Richard H. Gallagher, and Ronald D. Ziemian,
+<a href="http://www.amazon.com/Structural-Analysis-MASTAN2-William-McGuire/dp/0471376515/ref=pd_bbs_sr_1?ie=UTF8&s=books&qid=1198185313&sr=8-1">
+Matrix Structural Analysis, 2nd ed.</a> John Wiley, 1999.
+ISBN: 0471376515
+
+<li> M. Paz,
+<a href="http://dx.doi.org/10.2514/3.48498">
+Dynamic condensation</a>, AIAA Journal, vol. 22, no. 5, pp. 724-727, 1984.
+ 
+<li> W.D. Pilkey, Weize Kang and Uwe Schramm,
+<a href="http://www.sciencedirect.com/science?_ob=ArticleURL&_udi=B6V36-3YB56X8-9&_user=10&_coverDate=02%2F28%2F1995&_rdoc=5&_fmt=high&_orig=browse&_srch=doc-info(%23toc%235722%231995%23999809998%23154123%23FLP%23display%23Volume)&_cdi=5722&_sort=d&_docanchor=&_ct=11&_acct=C000050221&_version=1&_urlVersion=0&_userid=10&md5=6e4bfbc9d1ce188436efb35e9a9e444d">
+New structural matrices for a beam element with shear deformation</a>,
+Finite Elements in Analysis and Design, vol. 19, pp. 25-44,  1995.
+
+<li> William H. Press, Saul A. Teukolsky, William T. Vetterling, Brian P. Flannery,
+<a href="http://www.amazon.com/exec/obidos/ASIN/0521431085/qid=1003515201/sr=1-1/ref=sr_1_10_1/002-2386037-4350467">Numerical Recipes in C: The Art of Scientific Computing</a>,
+Cambridge University Press, 1993.   ISBN: 0521431085
+
+<li> J.S. Przemieniecki,
+<a href="http://www.amazon.com/exec/obidos/ASIN/0486649482/qid=1003514977/sr=1-1/ref=sr_1_8_1/002-2386037-4350467">Theory of Matrix Structural Analysis</a>,
+Dover Press, 1985.   ISBN: 0486649482
+
+<a name="Rosinger-JPD-1977">
+<li> H.E. Rosinger and I.G. Ritchie,
+<a href="http://iopscience.iop.org/0022-3727/10/11/009">
+On Timoshenko's correction for shear in vibrating isotropic beams</a>,
+<i>Journal of Physics, D: Applied Physics</i>, vol. 10, no. 14, pp. 1461-1466, (1977).
+
+<li> Robert E. Sennett,
+<a href="http://www.amazon.com/exec/obidos/ASIN/1577661435/qid=1003515858/sr=1-2/ref=sr_1_12_2/002-2386037-4350467">Matrix Analysis of Structures</a>,
+Waveland Press, 2000.ISBN: 1577661435
+
+<li> S. Timoshenko and J.N. Goodier, Theory of Elasticity, 2nd ed.,
+McGraw Hill, 1951.
+
+<li> Ansel C. Ugural and Saul K. Fenster,
+<a href="http://www.amazon.com/exec/obidos/ASIN/013137589X/qid=1003514318/sr=1-1/ref=sr_1_8_1/002-2386037-4350467">Advanced Strength and Applied Elasticity, 3rd ed.</a>,
+Prentice-Hall, 1995. ISBN: 013137589X
+
+</ol>
+
+<hr>
+
+<h2>Acerca de este documento</h2>
+
+<p>Autores:</p>
+
+<pre>
+Henri P. Gavin, Ph.D., P.E.
+Department of Civil and Environmental Engineering
+Duke University, Box 90287
+Durham, NC  27708--0287
+</pre>
+
+<pre>
+John Pye
+Dept of Engineering
+Australian National University
+</pre>
+
+<p align="justify">
+<a href="http://sourceforge.net/projects/frame3dd/"><img src="http://sflogo.sourceforge.net/sflogo.php?group_id=221386&amp;type=16" align="left" border="0" width="150" height="40" style="margin:10px" alt="Get Frame3DD at SourceForge.net. Fast, secure and Free Open Source software downloads" /></a>
+El código fuente de este documento, así como el propio Frame3dd, está disponible en
+<a href="http://sourceforge.net/projects/frame3dd/">
+http://sourceforge.net/projects/frame3dd/</a> <br>
+<hr>
+<!-- Automatically updated "last-modified" date -->
+<font face="Arial, Helvetica, sans-serif" size="2">
+<SCRIPT LANGUAGE="JavaScript">
+<!--
+m = "Last updated " + document.lastModified;
+document.write(m);
+// -->
+</SCRIPT>
+(Véase el <a href="https://sourceforge.net/p/frame3dd/code/">registro de revisiones</a> completo.)
+</font>
+</p>
+
+<!-- google analytics -->
+<script type="text/javascript">
+var gaJsHost = (("https:" == document.location.protocol) ? "https://ssl." : "http://www.");
+document.write(unescape("%3Cscript src='" + gaJsHost + "google-analytics.com/ga.js' type='text/javascript'%3E%3C/script%3E"));
+</script>
+<script type="text/javascript">
+try {
+var pageTracker = _gat._getTracker("UA-12391001-1");
+pageTracker._trackPageview();
+} catch(err) {}</script>
+
+</body>
+</html>

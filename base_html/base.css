@@ -1,0 +1,69 @@
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+:root {
+  --bulma-link-h: 225deg;
+  --bulma-link-s: 41%;
+  --bulma-link-l: 18%;
+}
+
+.app-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  background: #111827;
+  color: #ffffff;
+  font-family: Inter, SF Pro, Segoe UI, Roboto, Oxygen, Ubuntu, Helvetica Neue, Helvetica, Arial, sans-serif;
+}
+
+.app-loader__spinner {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: app-loader-spin 1s linear infinite;
+}
+
+.app-loader__text {
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+}
+
+.canvas3d-widget-stack .canvas3d-widget-button {
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .canvas3d-widget-stack .canvas3d-widget-button {
+  background-color: #374151;
+  color: #f9fafb;
+  border-color: #4b5563;
+}
+
+[data-theme="light"] .canvas3d-widget-stack .canvas3d-widget-button {
+  background-color: #e5e7eb;
+  color: #111827;
+  border-color: #d1d5db;
+}
+
+[data-theme="dark"] .canvas3d-widget-stack .canvas3d-widget-button:hover {
+  background-color: #4b5563;
+}
+
+[data-theme="light"] .canvas3d-widget-stack .canvas3d-widget-button:hover {
+  background-color: #d1d5db;
+}
+
+@keyframes app-loader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
