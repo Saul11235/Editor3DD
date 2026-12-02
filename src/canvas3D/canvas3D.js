@@ -18,14 +18,19 @@ function Canvas3D(container, opciones) {
   this.zoom = 1;
   this.panX = 0;
   this.panY = 0;
-  this.theta = (typeof opciones.theta === "number") ? opciones.theta : 0.8;
-  this.phi = (typeof opciones.phi === "number") ? opciones.phi : 0.8;
+  // Vista isometrica por defecto: desde arriba, viendo X, Y, Z positivos.
+  this.theta = (typeof opciones.theta === "number") ? opciones.theta : Math.PI / 4;
+  this.phi = (typeof opciones.phi === "number") ? opciones.phi : Math.acos(1 / Math.sqrt(3));
+  this.roll = (typeof opciones.roll === "number") ? opciones.roll : 0;
   this.radio = (typeof opciones.radio === "number") ? opciones.radio : 5;
   this.camara = opciones.camara || this._calcularCamara();
   this.rotando = false;
   this.paneando = false;
   this.modoPan = false;
   this.ultimoMouse = null;
+  this.bloqueado = false;
+  this.rejillaActiva = opciones.rejillaActiva === true;
+  this.capasVisibles = (opciones.capasVisibles && typeof opciones.capasVisibles === "object") ? opciones.capasVisibles : {};
 
   this.wrapper = document.createElement("div");
   this.wrapper.style.position = "relative";
@@ -56,6 +61,7 @@ function Canvas3D(container, opciones) {
   this._crearContenedoresWidgets();
   this._bindEventos();
   this._bindRedimension();
+  this._actualizarRoll();
   this.limpiar();
 }
 
@@ -70,7 +76,7 @@ Canvas3D.prototype._calcularCamara = function () {
 Canvas3D.prototype._actualizarCamara = function () {
   this.camara = this._calcularCamara();
   if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
-    Kernel.vars("camara3d", { x: this.camara.x, y: this.camara.y, z: this.camara.z, theta: this.theta, phi: this.phi, radio: this.radio });
+    Kernel.vars("camara3d", { x: this.camara.x, y: this.camara.y, z: this.camara.z, theta: this.theta, phi: this.phi, roll: this.roll, radio: this.radio });
   }
 };
 Canvas3D.prototype._color = function (clave, defecto) {
@@ -109,6 +115,8 @@ Canvas3D.prototype._bindEventos = function () {
   var self = this;
   this.canvas.addEventListener("keydown", function (e) {
     var tecla = (e.key || "").toLowerCase();
+    var esFlecha = (tecla === "arrowleft" || tecla === "arrowright" || tecla === "arrowup" || tecla === "arrowdown");
+    if (self.bloqueado && !esFlecha) return;
     if (tecla === "+" || tecla === "=") { self.acercar(); e.preventDefault(); return; }
     if (tecla === "-") { self.alejar(); e.preventDefault(); return; }
     if (tecla === "arrowleft") { self.panear(-20, 0); e.preventDefault(); return; }
@@ -122,6 +130,7 @@ Canvas3D.prototype._bindEventos = function () {
     }
   });
   this.canvas.addEventListener("contextmenu", function (e) {
+    if (self.bloqueado) { e.preventDefault(); return; }
     e.preventDefault();
     self._mostrarMenuContextual(e.offsetX, e.offsetY);
   });
@@ -134,6 +143,7 @@ Canvas3D.prototype._bindEventos = function () {
     }
   }, { passive: false });
   this.canvas.addEventListener("mousedown", function (e) {
+    if (self.bloqueado && e.button !== 1) return;
     if (e.button === 0) {
       self.canvas.focus();
       self.ultimoMouse = { x: e.offsetX, y: e.offsetY };
@@ -143,10 +153,17 @@ Canvas3D.prototype._bindEventos = function () {
         self.rotando = true;
       }
       e.preventDefault();
+    } else if (e.button === 1) {
+      // Arrastrar con la rueda del mouse = paneo.
+      self.canvas.focus();
+      self.ultimoMouse = { x: e.offsetX, y: e.offsetY };
+      self.paneando = true;
+      e.preventDefault();
     }
   });
   this.canvas.addEventListener("mousemove", function (e) {
     if (!self.ultimoMouse) return;
+    if (self.bloqueado && !self.paneando) return;
     var dx = e.offsetX - self.ultimoMouse.x;
     var dy = e.offsetY - self.ultimoMouse.y;
     self.ultimoMouse = { x: e.offsetX, y: e.offsetY };
@@ -184,6 +201,7 @@ Canvas3D.prototype._bindEventos = function () {
 
   this.canvas.addEventListener("touchstart", function (e) {
     e.preventDefault();
+    if (self.bloqueado) return;
     if (e.touches.length === 1) {
       self.ultimoMouse = touchPos(e.touches[0]);
       self.canvas.focus();
@@ -202,6 +220,7 @@ Canvas3D.prototype._bindEventos = function () {
 
   this.canvas.addEventListener("touchmove", function (e) {
     e.preventDefault();
+    if (self.bloqueado) return;
     if (e.touches.length === 1 && self.ultimoMouse) {
       var p = touchPos(e.touches[0]);
       var dx = p.x - self.ultimoMouse.x;
@@ -362,6 +381,133 @@ Canvas3D.prototype.establecerVista = function (modo) {
   }
   return false;
 };
+
+Canvas3D.prototype.establecerCamaraPlano = function (normal, centro) {
+  var n = { x: normal.x, y: normal.y, z: normal.z };
+  var len = Math.sqrt(n.x * n.x + n.y * n.y + n.z * n.z) || 1;
+  n = { x: n.x / len, y: n.y / len, z: n.z / len };
+  var dist = (typeof this.radio === "number" && this.radio > 0) ? this.radio : 5;
+  var camPos = {
+    x: centro.x + n.x * dist,
+    y: centro.y + n.y * dist,
+    z: centro.z + n.z * dist
+  };
+  var dx = camPos.x - centro.x;
+  var dy = camPos.y - centro.y;
+  var dz = camPos.z - centro.z;
+  this.theta = Math.atan2(dy, dx);
+  var h = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+  this.phi = Math.acos(Math.max(-1, Math.min(1, dz / h)));
+  this.vista = "ortogonal";
+  this.roll = 0;
+  this._actualizarRoll();
+  this._actualizarCamara();
+  this.renderizar();
+};
+Canvas3D.prototype.establecerProyeccion = function (tipo) {
+  var t = String(tipo || "").toLowerCase();
+  if (t === "ortogonal" || t === "ortho" || t === "ortografica") {
+    this.vista = "ortogonal";
+  } else if (t === "perspectiva" || t === "conico" || t === "conica" || t === "perspective") {
+    this.vista = "perspectiva";
+  } else {
+    // toggle
+    this.vista = this.vista === "ortogonal" ? "perspectiva" : "ortogonal";
+  }
+  this._actualizarCamara();
+  this.renderizar();
+  return this.vista;
+};
+
+Canvas3D.prototype.establecerVistaArriba = function () {
+  this._posicionarCamara(0, 1, 0);
+};
+
+Canvas3D.prototype.establecerVistaAbajo = function () {
+  this._posicionarCamara(0, -1, 0);
+};
+
+Canvas3D.prototype.establecerVistaIzq = function () {
+  this._posicionarCamara(-1, 0, 0);
+};
+
+Canvas3D.prototype.establecerVistaDerecha = function () {
+  this._posicionarCamara(1, 0, 0);
+};
+
+Canvas3D.prototype.establecerVistaSuperior = function () {
+  this._posicionarCamara(0, 0, 1);
+};
+
+Canvas3D.prototype.establecerVistaInferior = function () {
+  this._posicionarCamara(0, 0, -1);
+};
+
+Canvas3D.prototype.establecerVistaIsometrica = function () {
+  var dist = (typeof this.radio === "number" && this.radio > 0) ? this.radio : 5;
+  var theta = Math.PI / 4;
+  var phi = Math.acos(1 / Math.sqrt(3));
+  this.vista = "perspectiva";
+  this.theta = theta;
+  this.phi = phi;
+  this.roll = 0;
+  this.camara = {
+    x: dist * Math.sin(phi) * Math.cos(theta),
+    y: dist * Math.sin(phi) * Math.sin(theta),
+    z: dist * Math.cos(phi)
+  };
+  this._actualizarRoll();
+  this._actualizarCamara();
+  this.renderizar();
+};
+
+Canvas3D.prototype._actualizarRoll = function () {
+  // Calcula un roll determinista para que, preferentemente, Z apunte hacia
+  // arriba en pantalla y (cuando Z es la direccion de vista) Y apunte a la
+  // derecha. Se calcula con la rotacion sin roll.
+  var theta = this.theta, phi = this.phi;
+  function rot(px, py, pz) {
+    var cosT = Math.cos(theta), sinT = Math.sin(theta);
+    var cosP = Math.cos(phi), sinP = Math.sin(phi);
+    var x1 = px * cosT + py * sinT;
+    var y1 = -px * sinT + py * cosT;
+    var z1 = pz;
+    var x2 = x1 * cosP - z1 * sinP;
+    var y2 = y1;
+    return { x: x2, y: y2, z: x1 * sinP + z1 * cosP };
+  }
+  var zc = rot(0, 0, 1);
+  var yc = rot(0, 1, 0);
+  var zlen = Math.hypot(zc.x, zc.y);
+  var gamma = 0;
+  if (zlen > 0.5) {
+    // Z en el plano de vista: orientar Z hacia arriba.
+    gamma = Math.atan2(zc.x, zc.y);
+  } else {
+    // Z es la direccion de vista: orientar Y hacia la derecha.
+    var ylen = Math.hypot(yc.x, yc.y);
+    if (ylen > 1e-9) gamma = -Math.atan2(yc.y, yc.x);
+  }
+  this.roll = gamma;
+};
+
+Canvas3D.prototype._posicionarCamara = function (dx, dy, dz) {
+  var dist = (typeof this.radio === "number" && this.radio > 0) ? this.radio : 5;
+  var len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+  this.vista = "ortogonal";
+  this.theta = Math.atan2(dy, dx);
+  this.phi = Math.acos(Math.max(-1, Math.min(1, dz / len)));
+  this.camara = {
+    x: dx / len * dist,
+    y: dy / len * dist,
+    z: dz / len * dist
+  };
+  this.roll = 0;
+  this._actualizarRoll();
+  this._actualizarCamara();
+  this.renderizar();
+};
+
 Canvas3D.prototype.acercar = function (factor) {
   factor = (typeof factor === "number" && factor > 1) ? factor : 1.2;
   this.zoom *= factor;
@@ -395,21 +541,37 @@ Canvas3D.prototype.resetearVista = function () {
 
 Canvas3D.prototype._proyectar = function (p) {
   var x = p.x, y = p.y, z = p.z;
-  // rotacion de camara
+  // Rotacion estandar (esferica): Rz(-theta) y luego Ry(-phi), consistente
+  // con _posicionarCamara (theta=atan2(dy,dx), phi=acos(dz/len)).
   var cosT = Math.cos(this.theta), sinT = Math.sin(this.theta);
-  var x1 = x * cosT + z * sinT;
-  var z1 = -x * sinT + z * cosT;
   var cosP = Math.cos(this.phi), sinP = Math.sin(this.phi);
-  var y2 = y * cosP - z1 * sinP;
-  var z2 = y * sinP + z1 * cosP;
-  x = x1; y = y2; z = z2;
+  var x1 = x * cosT + y * sinT;
+  var y1 = -x * sinT + y * cosT;
+  var z1 = z;
+  var x2 = x1 * cosP - z1 * sinP;
+  var y2 = y1;
+  var z2 = x1 * sinP + z1 * cosP;
+  // Aplicar roll (rotacion alrededor del eje de profundidad).
+  var cr = Math.cos(this.roll), sr = Math.sin(this.roll);
+  var rx = x2 * cr - y2 * sr;
+  var ry = x2 * sr + y2 * cr;
+  x = rx; y = ry; z = z2;
 
   if (this.vista === "perspectiva") {
-    var d = this.distancia;
-    var f = d / (d + z);
-    return { x: x * f, y: y * f };
+    // Distancia de camara valida (evita denominadores <= 0 o no finitos).
+    var d = (typeof this.distancia === "number" && isFinite(this.distancia) && this.distancia > 0) ? this.distancia : 5;
+    // El punto nunca debe alcanzar el plano de la camara: acotar d + z.
+    var denom = d + z;
+    var minDenom = Math.max(d * 0.1, 1e-6);
+    if (!isFinite(denom) || denom < minDenom) denom = minDenom;
+    var f = d / denom;
+    var px = x * f, py = y * f;
+    if (!isFinite(px) || !isFinite(py)) return { x: 0, y: 0 };
+    return { x: px, y: py };
   }
-  return { x: x - y, y: (x + y) / 2 - z };
+  // Ortagrafica: proyectar eliminando la profundidad (z).
+  if (!isFinite(x) || !isFinite(y)) return { x: 0, y: 0 };
+  return { x: x, y: y };
 };
 
 Canvas3D.prototype._desplazamientoActual = function (id) {
@@ -489,6 +651,88 @@ Canvas3D.prototype._bindRedimension = function () {
   }
 };
 
+// Calcula un paso "redondo" (1,2,5 x 10^n) para la rejilla segun la extension.
+Canvas3D.prototype._pasoRejilla = function (extension) {
+  var objetivo = (isFinite(extension) && extension > 0 ? extension : 1) / 8;
+  var p = Math.pow(10, Math.floor(Math.log10(objetivo)));
+  if (!isFinite(p) || p <= 0) p = 1;
+  var m = objetivo / p;
+  var nice = m < 1.5 ? 1 : (m < 3 ? 2 : (m < 7 ? 5 : 10));
+  return nice * p;
+};
+
+// Dibuja el suelo de rejilla sobre el plano Z = zSuelo.
+Canvas3D.prototype._dibujarRejilla = function (ctx, toScreen, zSuelo, extension, centroX, centroY) {
+  if (!isFinite(zSuelo) || !isFinite(centroX) || !isFinite(centroY)) return;
+  var paso = this._pasoRejilla(extension);
+  if (!isFinite(paso) || paso <= 0) paso = 1;
+  // Ajustar el centro a la rejilla para que los ejes coincidan con lineas de la rejilla.
+  var cx = Math.round(centroX / paso) * paso;
+  var cy = Math.round(centroY / paso) * paso;
+  var counts = Math.min(80, Math.max(10, Math.ceil((extension * 3) / paso)));
+  var R = counts * paso;
+  var temaClaro = this.tema === "claro";
+  var colorRejilla = this._color("rejilla", temaClaro ? "#cbd5e1" : "#334155");
+  var i, a, b;
+
+  ctx.save();
+  ctx.strokeStyle = colorRejilla;
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.6;
+  ctx.beginPath();
+  for (i = -counts; i <= counts; i++) {
+    var gx = cx + i * paso;
+    a = toScreen({ x: gx, y: cy - R, z: zSuelo });
+    b = toScreen({ x: gx, y: cy + R, z: zSuelo });
+    if (isFinite(a.x) && isFinite(a.y) && isFinite(b.x) && isFinite(b.y)) {
+      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+    }
+    var gy = cy + i * paso;
+    a = toScreen({ x: cx - R, y: gy, z: zSuelo });
+    b = toScreen({ x: cx + R, y: gy, z: zSuelo });
+    if (isFinite(a.x) && isFinite(a.y) && isFinite(b.x) && isFinite(b.y)) {
+      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+    }
+  }
+  ctx.stroke();
+
+  // Ejes X e Y del suelo para orientacion (alineados con la rejilla).
+  ctx.globalAlpha = 0.9;
+  ctx.lineWidth = 1.5;
+  a = toScreen({ x: cx - R, y: cy, z: zSuelo });
+  b = toScreen({ x: cx + R, y: cy, z: zSuelo });
+  ctx.strokeStyle = this._color("ejeX", "#ef4444");
+  ctx.beginPath();
+  if (isFinite(a.x) && isFinite(a.y) && isFinite(b.x) && isFinite(b.y)) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+  ctx.stroke();
+  a = toScreen({ x: cx, y: cy - R, z: zSuelo });
+  b = toScreen({ x: cx, y: cy + R, z: zSuelo });
+  ctx.strokeStyle = this._color("ejeY", "#22c55e");
+  ctx.beginPath();
+  if (isFinite(a.x) && isFinite(a.y) && isFinite(b.x) && isFinite(b.y)) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+  ctx.stroke();
+  ctx.restore();
+};
+
+Canvas3D.prototype._capaVisible = function (capa) {
+  if (!capa) return true;
+  if (Object.prototype.hasOwnProperty.call(this.capasVisibles, capa)) {
+    return this.capasVisibles[capa] !== false;
+  }
+  return true;
+};
+
+Canvas3D.prototype.establecerCapaVisible = function (capa, visible) {
+  if (!capa) return false;
+  this.capasVisibles[capa] = (visible !== false);
+  this.renderizar();
+  return this.capasVisibles[capa];
+};
+
+Canvas3D.prototype.capaVisible = function (capa) {
+  return this._capaVisible(capa);
+};
+
 Canvas3D.prototype.renderizar = function () {
   var ctx = this.ctx;
   if (!ctx) return;
@@ -523,22 +767,43 @@ Canvas3D.prototype.renderizar = function () {
     if (p.z < min3Z) min3Z = p.z;
     if (p.z > max3Z) max3Z = p.z;
   });
-  this.distancia = Math.max(max3X - min3X, max3Y - min3Y, max3Z - min3Z, 1) * 2 + 10;
+  // Distancia de camara basada en el radio real del modelo (centro + radio),
+  // garantiza que d + z sea siempre positivo y acotado.
+  var c3x = (min3X + max3X) / 2;
+  var c3y = (min3Y + max3Y) / 2;
+  var c3z = (min3Z + max3Z) / 2;
+  var maxR = 1;
+  puntos.forEach(function (p) {
+    var ddx = p.x - c3x, ddy = p.y - c3y, ddz = p.z - c3z;
+    var r = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
+    if (isFinite(r) && r > maxR) maxR = r;
+  });
+  this.distancia = maxR * 4 + 10;
 
-  var minX = puntos[0].x, maxX = puntos[0].x, minY = puntos[0].y, maxY = puntos[0].y;
+  var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   puntos.forEach(function (p) {
     var q = this._proyectar(p);
+    if (!isFinite(q.x) || !isFinite(q.y)) return;
     if (q.x < minX) minX = q.x;
     if (q.x > maxX) maxX = q.x;
     if (q.y < minY) minY = q.y;
     if (q.y > maxY) maxY = q.y;
   }.bind(this));
+  if (!isFinite(minX) || !isFinite(maxX) || !isFinite(minY) || !isFinite(maxY)) {
+    minX = -1; maxX = 1; minY = -1; maxY = 1;
+  }
 
-  var rangeX = maxX - minX || 1;
-  var rangeY = maxY - minY || 1;
-  var scale = Math.min(w, h) * 0.8 / Math.max(rangeX, rangeY);
+  // Escala basada en la extension 3D del modelo (invariante a la rotacion),
+  // para que rotar no cambie el zoom aparente. El centrado sigue usando la
+  // proyeccion 2D para mantener el modelo centrado.
+  var size3D = Math.max(max3X - min3X, max3Y - min3Y, max3Z - min3Z, 1);
+  if (!isFinite(size3D) || size3D <= 0) size3D = 1;
+  var scale = Math.min(w, h) * 0.8 / size3D;
+  if (!isFinite(scale) || scale <= 0) scale = Math.min(w, h) * 0.8;
   var cx = (minX + maxX) / 2;
   var cy = (minY + maxY) / 2;
+  if (!isFinite(cx)) cx = 0;
+  if (!isFinite(cy)) cy = 0;
 
   function toScreen(p) {
     var q = self._proyectar(p);
@@ -546,9 +811,18 @@ Canvas3D.prototype.renderizar = function () {
   }
   var self = this;
 
+  // Suelo de rejilla en el Z menor del modelo (rejilla "infinita"),
+  // anclado al origen (0,0) para que los ejes X/Y sean los ejes reales.
+  if (this.rejillaActiva && !this.bloqueado) {
+    var extension = Math.max(max3X - min3X, max3Y - min3Y, max3Z - min3Z, 1);
+    var maxCoord = Math.max(Math.abs(min3X), Math.abs(max3X), Math.abs(min3Y), Math.abs(max3Y), extension);
+    this._dibujarRejilla(ctx, toScreen, min3Z, maxCoord, 0, 0);
+  }
+
   // Poligonos
   elementos.forEach(function (el) {
     if (el.tipo !== "poligono") return;
+    if (!self._capaVisible(el.colorKey || "elemento")) return;
     var pts = el.puntos.map(function (p) {
       var d = self._desplazamientoActual(el.id);
       return toScreen({ x: p.x + d.x, y: p.y + d.y, z: p.z + d.z });
@@ -586,6 +860,7 @@ Canvas3D.prototype.renderizar = function () {
   ctx.lineWidth = 1.5;
   elementos.forEach(function (el) {
     if (el.tipo !== "linea" && el.tipo !== "vector") return;
+    if (!self._capaVisible(el.colorKey || "elemento")) return;
     var a, b;
     if (el.tipo === "linea") { a = el.a; b = el.b; }
     else { a = el.origen; b = { x: el.origen.x + el.direccion.x, y: el.origen.y + el.direccion.y, z: el.origen.z + el.direccion.z }; }
@@ -614,6 +889,7 @@ Canvas3D.prototype.renderizar = function () {
   // Puntos
   elementos.forEach(function (el) {
     if (el.tipo !== "punto") return;
+    if (!self._capaVisible(el.colorKey || "nodo")) return;
     var d = self._desplazamientoActual(el.id);
     var s = toScreen({ x: el.x + d.x, y: el.y + d.y, z: el.z + d.z });
     ctx.fillStyle = el.color || self._color(el.colorKey || "nodo", "#facc15");
@@ -628,6 +904,7 @@ Canvas3D.prototype.renderizar = function () {
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   visibles.forEach(function (t) {
+    if (!self._capaVisible(t.colorKey || "texto")) return;
     var d = self._desplazamientoActual(t.id || 0);
     var s = toScreen({ x: t.x + d.x, y: t.y + d.y, z: t.z + d.z });
     ctx.save();
@@ -637,6 +914,10 @@ Canvas3D.prototype.renderizar = function () {
     ctx.fillText(t.texto, 0, 0);
     ctx.restore();
   });
+
+  // Widgets 3D (coordenadas / gizmo) que dependen de la orientacion de la camara
+  if (typeof this._coordWidgetUpdate === "function") this._coordWidgetUpdate();
+  if (typeof this._gizmoWidgetUpdate === "function") this._gizmoWidgetUpdate();
 
   // Animacion
   if (this.animacion && this.animacion.activo) {

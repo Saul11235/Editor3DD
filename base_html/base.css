@@ -67,3 +67,10 @@ html {
     transform: rotate(360deg);
   }
 }
+
+.navbar-link::after {
+  display: none !important;
+}
+.navbar-item.has-dropdown > .navbar-link {
+  padding-right: 0.5rem !important;
+}

@@ -1,5 +1,14 @@
 // Comandos del modelo en memoria.
 
+function actualizarTituloPagina() {
+  if (typeof document === "undefined") return;
+  var titulo = "Editor3DD";
+  var m = modeloActual();
+  if (m && m.titulo) titulo = m.titulo;
+  document.title = titulo;
+  if (typeof refresh === "function") refresh();
+}
+
 function modeloActual() {
   if (typeof Kernel === "undefined" || !Kernel || typeof Kernel.vars !== "function") return null;
   return Kernel.vars("ModeloActual");
@@ -128,11 +137,40 @@ function verCodigo3ddCommand() {
 function tituloModeloCommand() {
   var m = modeloActual();
   if (!m) { ventanaModelo((typeof getStr === "function") ? getStr("Titulo-modelo") : "Titulo modelo", React.createElement("p", null, "No hay modelo en memoria.")); return false; }
-  var titulo = (typeof window !== "undefined") ? window.prompt("Titulo del modelo:", m.titulo) : null;
-  if (titulo === null) return false;
-  m.titulo = titulo;
-  marcarArchivoModificado();
-  ventanaModelo((typeof getStr === "function") ? getStr("Titulo-modelo") : "Titulo modelo", React.createElement("p", null, "Titulo actualizado: " + m.titulo));
+  var container = document.createElement("div");
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); }
+  function TituloBody() {
+    var st = React.useState(m.titulo || "");
+    var val = st[0];
+    var setVal = st[1];
+    function guardar() {
+      m.titulo = val;
+      marcarArchivoModificado();
+      if (typeof actualizarTituloPagina === "function") actualizarTituloPagina();
+      cerrar();
+    }
+    return React.createElement("div", null,
+      React.createElement("label", { className: "label" }, (typeof getStr === "function") ? getStr("Ingrese-nombre-modelo") : "Ingrese el nombre del modelo"),
+      React.createElement("input", {
+        className: "input",
+        type: "text",
+        value: val,
+        onChange: function (e) { setVal(e.target.value); },
+        onKeyDown: function (e) { if (e.key === "Enter") guardar(); }
+      }),
+      React.createElement("div", { className: "buttons mt-3", style: { display: "flex", width: "100%" } },
+        React.createElement("button", { className: "button is-primary", style: { flex: 1 }, onClick: guardar }, (typeof getStr === "function") ? getStr("Aceptar") : "Aceptar"),
+        React.createElement("button", { className: "button", style: { flex: 1 }, onClick: cerrar }, (typeof getStr === "function") ? getStr("Cancelar") : "Cancelar")
+      )
+    );
+  }
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("Titulo-modelo") : "Titulo modelo",
+    cuerpo: React.createElement(TituloBody),
+    onClose: cerrar
+  }));
   return true;
 }
 
@@ -352,6 +390,72 @@ function ejecutarAnalisisCommand() {
   return true;
 }
 
+function modosCommand() {
+  var container = document.createElement("div");
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); }
+
+  var actual = (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") ? (Kernel.vars("Modo-actual") || 1) : 1;
+
+  function elegir(nuevo) {
+    if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
+      Kernel.vars("Modo-actual", nuevo);
+    }
+    cerrar();
+    if (typeof refresh === "function") refresh();
+  }
+
+  var opciones = [
+    { id: 1, label: (typeof getStr === "function") ? getStr("Metodo-por-defecto") : "Método por defecto" },
+    { id: 2, label: (typeof getStr === "function") ? getStr("Carga") : "Carga / Casos de carga" }
+  ];
+
+  function ModosBody() {
+    return React.createElement("div", null,
+      opciones.map(function (op) {
+        return React.createElement("button", {
+          key: op.id,
+          className: (op.id === actual) ? "button is-primary is-fullwidth mb-2" : "button is-fullwidth mb-2",
+          onClick: function () { elegir(op.id); }
+        }, op.label);
+      })
+    );
+  }
+
+  var pie = null;
+  if (typeof BarraBotonesVentana === "function") {
+    var label = (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar";
+    pie = BarraBotonesVentana([{ label: label, onClick: cerrar, className: "is-primary" }]);
+  }
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("Modos") : "Modos",
+    cuerpo: React.createElement(ModosBody),
+    pie: pie,
+    onClose: cerrar
+  }));
+  return true;
+}
+
+function runCommand() {
+  var m = modeloActual();
+  if (!m) { ventanaModelo((typeof getStr === "function") ? getStr("Ejecutar") : "Run", React.createElement("p", null, "No hay modelo en memoria.")); return false; }
+  if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
+    Kernel.vars("Modo-edicion", true);
+  }
+  ventanaModelo((typeof getStr === "function") ? getStr("Ejecutar") : "Run", React.createElement("p", null, "Analizando..."));
+  if (typeof ejecutarFrame3DD === "function") {
+    ejecutarFrame3DD(m).then(function (r) {
+      var salida = r && r.ok ? (r.salida || "Analisis completado.") : ("Error: " + ((r && r.error) ? r.error : "desconocido"));
+      if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") Kernel.vars("UltimaSalida", salida);
+      ventanaModelo((typeof getStr === "function") ? getStr("Ejecutar") : "Run", textoModelo(salida));
+    }).catch(function (e) {
+      ventanaModelo((typeof getStr === "function") ? getStr("Ejecutar") : "Run", textoModelo("Error: " + (e && e.message ? e.message : String(e))));
+    });
+  }
+  return true;
+}
+
 function archivosSalidaCommand() {
   var salida = (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") ? Kernel.vars("UltimaSalida") : null;
   ventanaModelo((typeof getStr === "function") ? getStr("Archivos-salida") : "Archivos de salida", textoModelo(salida || "No hay salida disponible."));
@@ -359,7 +463,90 @@ function archivosSalidaCommand() {
 }
 
 function capasCommand() {
-  ventanaModelo((typeof getStr === "function") ? getStr("capas") : "Capas", React.createElement("p", null, "Capas (pendiente de implementacion)."));
+  var layers = ["fondo", "nodo", "elemento", "apoyo", "carga", "desplazamiento", "fondo_vista", "texto", "seleccion"];
+
+  function colorVal(key, idx) {
+    var c = (typeof color !== "undefined") ? color : ((typeof window !== "undefined") ? window.color : null);
+    if (!c || !c.entries || !Object.prototype.hasOwnProperty.call(c.entries, key)) return "";
+    var e = c.entries[key];
+    if (!Array.isArray(e)) return "";
+    return (typeof e[idx] === "string") ? e[idx] : "";
+  }
+
+  function CapasBody() {
+    var canvases = (typeof window !== "undefined" && window.__visorCanvases) ? window.__visorCanvases : {};
+    var c0 = canvases.v3 || canvases.v2 || canvases.vr || null;
+    var initial = {};
+    layers.forEach(function (k) { initial[k] = true; });
+    if (c0 && c0.capasVisibles) {
+      layers.forEach(function (k) {
+        if (Object.prototype.hasOwnProperty.call(c0.capasVisibles, k)) {
+          initial[k] = (c0.capasVisibles[k] !== false);
+        }
+      });
+    }
+    var st = React.useState(initial);
+    var vis = st[0];
+    var setVis = st[1];
+
+    function toggle(k) {
+      var nv = !vis[k];
+      var next = {};
+      Object.keys(vis).forEach(function (kk) { next[kk] = vis[kk]; });
+      next[k] = nv;
+      setVis(next);
+      Object.keys(canvases).forEach(function (ck) {
+        var cv = canvases[ck];
+        if (cv && typeof cv.establecerCapaVisible === "function") {
+          cv.establecerCapaVisible(k, nv);
+        }
+      });
+    }
+
+    var rows = layers.map(function (k) {
+      var dark = colorVal(k, 0);
+      var light = colorVal(k, 1);
+      return React.createElement("div", {
+        key: k,
+        style: { display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.35rem 0", borderBottom: "1px solid rgba(128,128,128,0.25)" }
+      },
+        React.createElement("input", { type: "checkbox", checked: !!vis[k], onChange: function () { toggle(k); } }),
+        React.createElement("span", { style: { flex: 1, fontWeight: "bold", fontSize: "0.85rem" } }, k),
+        React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: "0.25rem" } },
+          React.createElement("span", { style: { width: 16, height: 16, background: dark, border: "1px solid #888", display: "inline-block", borderRadius: 3 } }),
+          React.createElement("code", { style: { fontSize: "0.7rem" } }, dark)
+        ),
+        React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: "0.25rem" } },
+          React.createElement("span", { style: { width: 16, height: 16, background: light, border: "1px solid #888", display: "inline-block", borderRadius: 3 } }),
+          React.createElement("code", { style: { fontSize: "0.7rem" } }, light)
+        )
+      );
+    });
+
+    return React.createElement("div", null,
+      React.createElement("p", { style: { fontSize: "0.75rem", color: "#888", marginBottom: "0.5rem" } }, "Oscuro / Claro"),
+      rows
+    );
+  }
+
+  var container = document.createElement("div");
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  function cerrar() {
+    try { root.unmount(); } catch (e) {}
+    if (container.parentNode) container.parentNode.removeChild(container);
+  }
+  var pie = null;
+  if (typeof BarraBotonesVentana === "function") {
+    var label = (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar";
+    pie = BarraBotonesVentana([{ label: label, onClick: cerrar, className: "is-primary" }]);
+  }
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("capas") : "Capas",
+    cuerpo: React.createElement(CapasBody),
+    pie: pie,
+    onClose: cerrar
+  }));
   return true;
 }
 
@@ -369,6 +556,18 @@ function coloresCommand() {
 }
 
 function nuevoModeloCommandAlias() { return nuevoModeloCommand(); }
+
+function abrirModeloEmbebido(nombre) {
+  nombre = nombre || "";
+  var code = "";
+  if (typeof recursos_3dd === "object" && recursos_3dd && recursos_3dd[nombre]) {
+    code = recursos_3dd[nombre];
+  }
+  if (typeof abrirModeloPorNombre === "function") {
+    return abrirModeloPorNombre(nombre, code, "embebido");
+  }
+  return null;
+}
 
 function abrirModeloPorNombre(nombre, code, tipo) {
   code = code || "";
@@ -382,6 +581,7 @@ function abrirModeloPorNombre(nombre, code, tipo) {
         Kernel.vars("NombreArchivo", nombre);
         Kernel.vars("ModeloActual", modelo);
         marcarArchivoGuardado(nombre, tipo === "embebido" ? "embebido" : "memoria");
+        if (typeof actualizarTituloPagina === "function") actualizarTituloPagina();
         if (typeof Memoria !== "undefined" && Memoria && typeof Memoria.set === "function") {
           var recientes = Memoria.get("archivos-recientes", []);
           if (!Array.isArray(recientes)) recientes = [];
@@ -520,6 +720,7 @@ function abrirModeloCommand() {
 }
 
 if (typeof window !== "undefined") {
+  window.abrirModeloEmbebido = abrirModeloEmbebido;
   window.abrirModeloPorNombre = abrirModeloPorNombre;
   window.abrirModeloCommand = abrirModeloCommand;
 }
@@ -556,6 +757,8 @@ if (typeof window !== "undefined") {
 function registrarModeloAppCommands() {
   if (typeof Kernel === "undefined" || !Kernel || typeof Kernel.register !== "function") return false;
   var lista = [
+    ["RUN", runCommand, "Ejecuta el archivo 3DD internamente."],
+    ["MODOS", modosCommand, "Muestra los modos disponibles."],
     ["ABRIR", abrirModeloCommand, "Abre un modelo embebido o guardado."],
     ["NUEVO", nuevoModeloCommand, "Crea un modelo nuevo en memoria."],
     ["GUARDAR", guardarModeloCommand, "Guarda el modelo actual en el navegador."],

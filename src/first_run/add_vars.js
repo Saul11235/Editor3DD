@@ -24,6 +24,14 @@ function add_vars() {
   nueva_var("get_str", true);
   nueva_var("kernel-panic-count", 5);
   nueva_var("SentidoLectura", true);
+  nueva_var("plano-corte", [0, 0, 1, 0]);
+  nueva_var("P1", null);
+  nueva_var("P2", null);
+  nueva_var("P3", null);
+  nueva_var("P4", null);
+  nueva_var("PC", null);
+  nueva_var("Modo-edicion", false);
+  nueva_var("Modo-actual", 1);
 
   return true;
 }

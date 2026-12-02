@@ -88,14 +88,15 @@ function ContinuarEditando() {
 
   return React.createElement("div", { className: "mt-3 is-flex is-justify-content-center is-flex-wrap-wrap", style: { gap: "0.5rem" } },
     React.createElement("button", {
-      className: "button is-primary is-large",
+      className: "button is-primary is-small",
+      style: { display: "inline-flex", flexDirection: "column", lineHeight: "1.1", height: "auto", whiteSpace: "normal" },
       onClick: continuar
     },
-      React.createElement("span", { className: "is-block has-text-weight-bold" }, (typeof getStr === "function") ? getStr("Continuar-editando") : "Continuar editando"),
-      React.createElement("span", { className: "is-block has-text-weight-bold" }, nombre)
+      React.createElement("span", { className: "has-text-weight-bold" }, (typeof getStr === "function") ? getStr("Continuar-editando") : "Continuar editando"),
+      React.createElement("span", { className: "has-text-weight-bold" }, nombre)
     ),
     React.createElement("button", {
-      className: "button is-light is-large",
+      className: "button is-light is-small",
       onClick: cerrar
     }, (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar")
   );

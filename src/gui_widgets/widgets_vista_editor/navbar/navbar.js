@@ -138,7 +138,42 @@ function Navbar() {
        ),
       React.createElement("div", { className: "navbar-end" },
         React.createElement("div", { className: "navbar-item" },
-          React.createElement("div", { className: "buttons" },
+          React.createElement("div", { className: "buttons", style: { alignItems: "center", gap: "0.5rem" } },
+            React.createElement("button", {
+              className: "button is-small is-primary",
+              onClick: function () {
+                if (typeof ejecutar_comando === "function") ejecutar_comando("RUN");
+                else if (typeof runCommand === "function") runCommand();
+              }
+            }, "Run"),
+            React.createElement("button", {
+              className: "button is-small",
+              onClick: function () {
+                if (typeof modosCommand === "function") modosCommand();
+                else if (typeof ejecutar_comando === "function") ejecutar_comando("MODOS");
+              }
+            }, (function () {
+              var actual = 1;
+              if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
+                actual = Kernel.vars("Modo-actual");
+              }
+              if (actual === 1) return (typeof getStr === "function") ? getStr("Metodo-por-defecto") : "Método por defecto";
+              return (typeof getStr === "function") ? getStr("Carga") : "Carga / Casos de carga";
+            })()),
+            React.createElement("span", {
+              title: (function () {
+                var m = (typeof modeloActual === "function") ? modeloActual() : null;
+                return (m && m.titulo) ? m.titulo : "Editor3DD";
+              })(),
+              onClick: function () {
+                if (typeof ejecutar_comando === "function") ejecutar_comando("TITULO-MODELO");
+                else if (typeof tituloModeloCommand === "function") tituloModeloCommand();
+              },
+              style: { cursor: "pointer", maxWidth: "180px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: "bold", padding: "0 0.5rem" }
+            }, (function () {
+              var m = (typeof modeloActual === "function") ? modeloActual() : null;
+              return (m && m.titulo) ? m.titulo : "Editor3DD";
+            })()),
             typeof BotonTema === "function" ? React.createElement(BotonTema) : null,
             typeof BotonIdioma === "function" ? React.createElement(BotonIdioma) : null
           )

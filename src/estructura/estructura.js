@@ -772,6 +772,197 @@ function obtenerCodigo3dd(modelo) {
   return modeloACodigo3dd(modelo);
 }
 
+function plano_corte(A, B, C, D) {
+  A = _numero(A, 0);
+  B = _numero(B, 0);
+  C = _numero(C, 1);
+  D = _numero(D, 0);
+  var len = Math.sqrt(A * A + B * B + C * C) || 1;
+  return [A / len, B / len, C / len, D / len];
+}
+
+function plano_corte_arriba(modelo, plano) {
+  if (!plano || !Array.isArray(plano) || plano.length < 4) return null;
+  var modelo = modeloActualEstructura(modelo);
+  if (!modelo || !modelo.nodos || modelo.nodos.length === 0) return plano;
+  var A = plano[0], B = plano[1], C = plano[2];
+  var valores = [];
+  modelo.nodos.forEach(function (n) {
+    valores.push(A * n.x + B * n.y + C * n.z);
+  });
+  valores.sort(function (a, b) { return a - b; });
+  var unicos = [];
+  valores.forEach(function (v) {
+    if (unicos.length === 0 || Math.abs(v - unicos[unicos.length - 1]) > 1e-9) unicos.push(v);
+  });
+  if (unicos.length === 0) return plano;
+  var valorActual = -plano[3];
+  var idx = -1;
+  for (var i = 0; i < unicos.length; i++) {
+    if (unicos[i] >= valorActual - 1e-9 && unicos[i] <= valorActual + 1e-9) { idx = i; break; }
+  }
+  if (idx === -1) {
+    for (var i = 0; i < unicos.length; i++) {
+      if (unicos[i] > valorActual) { idx = i; break; }
+    }
+    if (idx === -1) idx = 0;
+    var nuevoValor = unicos[idx];
+    return plano_corte(A, B, C, -nuevoValor);
+  }
+  var siguienteIdx = (idx + 1) % unicos.length;
+  var nuevoValor = unicos[siguienteIdx];
+  return plano_corte(A, B, C, -nuevoValor);
+}
+
+function plano_corte_abajo(modelo, plano) {
+  if (!plano || !Array.isArray(plano) || plano.length < 4) return null;
+  var modelo = modeloActualEstructura(modelo);
+  if (!modelo || !modelo.nodos || modelo.nodos.length === 0) return plano;
+  var A = plano[0], B = plano[1], C = plano[2];
+  var valores = [];
+  modelo.nodos.forEach(function (n) {
+    valores.push(A * n.x + B * n.y + C * n.z);
+  });
+  valores.sort(function (a, b) { return a - b; });
+  var unicos = [];
+  valores.forEach(function (v) {
+    if (unicos.length === 0 || Math.abs(v - unicos[unicos.length - 1]) > 1e-9) unicos.push(v);
+  });
+  if (unicos.length === 0) return plano;
+  var valorActual = -plano[3];
+  var idx = -1;
+  for (var i = 0; i < unicos.length; i++) {
+    if (unicos[i] >= valorActual - 1e-9 && unicos[i] <= valorActual + 1e-9) { idx = i; break; }
+  }
+  if (idx === -1) {
+    for (var i = unicos.length - 1; i >= 0; i--) {
+      if (unicos[i] < valorActual) { idx = i; break; }
+    }
+    if (idx === -1) idx = unicos.length - 1;
+    var nuevoValor = unicos[idx];
+    return plano_corte(A, B, C, -nuevoValor);
+  }
+  var anteriorIdx = (idx - 1 + unicos.length) % unicos.length;
+  var nuevoValor = unicos[anteriorIdx];
+  return plano_corte(A, B, C, -nuevoValor);
+}
+
+function plano_corte_inicial(modelo, eje) {
+  var modelo = modeloActualEstructura(modelo);
+  if (!modelo || !modelo.nodos || modelo.nodos.length === 0) {
+    return plano_corte(0, 0, 1, 0);
+  }
+  eje = String(eje || "z").toLowerCase();
+  var A = 0, B = 0, C = 0;
+  if (eje === "x") A = 1;
+  else if (eje === "y") B = 1;
+  else C = 1;
+  var valores = [];
+  modelo.nodos.forEach(function (n) {
+    valores.push(A * n.x + B * n.y + C * n.z);
+  });
+  valores.sort(function (a, b) { return a - b; });
+  // Empezar desde el menor valor de los nodos
+  var nuevoValor = valores[0];
+  return plano_corte(A, B, C, -nuevoValor);
+}
+
+function modeloActualEstructura(modelo) {
+  if (modelo) return modelo;
+  if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
+    return Kernel.vars("ModeloActual");
+  }
+  return null;
+}
+
+function get_puntos_corte(modelo, plano) {
+  if (!plano || !Array.isArray(plano) || plano.length < 4) return [];
+  var modelo = modeloActualEstructura(modelo);
+  if (!modelo) return [];
+  var A = plano[0], B = plano[1], C = plano[2], D = plano[3];
+  var puntos = [];
+  var nodosSeleccionados = {};
+  (modelo.seleccion && modelo.seleccion.modo === "nodos") ?
+    nodosSeleccionados(modelo).forEach(function (id) { nodosSeleccionados[id] = true; }) : null;
+  modelo.elementos.forEach(function (e) {
+    var n1 = _nodo(modelo, e.n1);
+    var n2 = _nodo(modelo, e.n2);
+    if (!n1 || !n2) return;
+    if (nodosSeleccionados && !(nodosSeleccionados[e.n1] || nodosSeleccionados[e.n2])) return;
+    var v1 = A * n1.x + B * n1.y + C * n1.z + D;
+    var v2 = A * n2.x + B * n2.y + C * n2.z + D;
+    var enPlano1 = Math.abs(v1) < 1e-9;
+    var enPlano2 = Math.abs(v2) < 1e-9;
+    if (enPlano1 && enPlano2) {
+      // Ambos nodos en el plano: el elemento entero esta en el plano, agregar ambos nodos
+      puntos.push({ x: n1.x, y: n1.y, z: n1.z, elemento: e.id, n1: e.n1, n2: e.n2 });
+      puntos.push({ x: n2.x, y: n2.y, z: n2.z, elemento: e.id, n1: e.n1, n2: e.n2 });
+    } else if (enPlano1) {
+      puntos.push({ x: n1.x, y: n1.y, z: n1.z, elemento: e.id, n1: e.n1, n2: e.n2 });
+    } else if (enPlano2) {
+      puntos.push({ x: n2.x, y: n2.y, z: n2.z, elemento: e.id, n1: e.n1, n2: e.n2 });
+    } else if ((v1 < 0 && v2 > 0) || (v1 > 0 && v2 < 0)) {
+      var t = v1 / (v1 - v2);
+      puntos.push({
+        x: n1.x + (n2.x - n1.x) * t,
+        y: n1.y + (n2.y - n1.y) * t,
+        z: n1.z + (n2.z - n1.z) * t,
+        elemento: e.id,
+        n1: e.n1,
+        n2: e.n2
+      });
+    }
+  });
+  return puntos;
+}
+
+function planos_perpendiculares(modelo, eje) {
+  var modelo = modeloActualEstructura(modelo);
+  if (!modelo || !modelo.nodos || modelo.nodos.length === 0) return [];
+  eje = String(eje || "z").toLowerCase();
+  var planes = [];
+  var coords = [];
+  modelo.nodos.forEach(function (n) {
+    if (eje === "x") coords.push(n.x);
+    else if (eje === "y") coords.push(n.y);
+    else coords.push(n.z);
+  });
+  coords.sort(function (a, b) { return a - b; });
+  var unicos = [];
+  coords.forEach(function (c) {
+    if (unicos.length === 0 || Math.abs(c - unicos[unicos.length - 1]) > 1e-6) unicos.push(c);
+  });
+  unicos.forEach(function (c) {
+    if (eje === "x") planes.push(plano_corte(1, 0, 0, -c));
+    else if (eje === "y") planes.push(plano_corte(0, 1, 0, -c));
+    else planes.push(plano_corte(0, 0, 1, -c));
+  });
+  return planes;
+}
+
+if (typeof window !== "undefined") {
+  window.plano_corte = plano_corte;
+  window.plano_corte_arriba = plano_corte_arriba;
+  window.plano_corte_abajo = plano_corte_abajo;
+  window.plano_corte_inicial = plano_corte_inicial;
+  window.get_puntos_corte = get_puntos_corte;
+  window.planos_perpendiculares = planos_perpendiculares;
+  window["plano-corte"] = plano_corte;
+  window["plano-corte-arriba"] = plano_corte_arriba;
+  window["plano-corte-abajo"] = plano_corte_abajo;
+  window["plano-corte-inicial"] = plano_corte_inicial;
+  window["get-puntos-corte"] = get_puntos_corte;
+  window["planos-perpendiculares"] = planos_perpendiculares;
+}
+if (typeof module !== "undefined" && module.exports) {
+  module.exports.plano_corte = plano_corte;
+  module.exports.plano_corte_arriba = plano_corte_arriba;
+  module.exports.plano_corte_abajo = plano_corte_abajo;
+  module.exports.plano_corte_inicial = plano_corte_inicial;
+  module.exports.get_puntos_corte = get_puntos_corte;
+  module.exports.planos_perpendiculares = planos_perpendiculares;
+}
+
 function leerArchivo3ddDesdeTexto(texto) {
   return codigo3ddAModelo(texto);
 }
@@ -908,6 +1099,11 @@ if (typeof window !== "undefined") {
     construirBaseDatosSQL: construirBaseDatosSQL,
     consultarSQL: consultarSQL,
     seleccionarPorSQL: seleccionarPorSQL,
+    plano_corte: plano_corte,
+    plano_corte_arriba: plano_corte_arriba,
+    plano_corte_abajo: plano_corte_abajo,
+    get_puntos_corte: get_puntos_corte,
+    planos_perpendiculares: planos_perpendiculares,
   };
   window.crearModelo = crearModelo;
   window.modeloACodigo3dd = modeloACodigo3dd;
