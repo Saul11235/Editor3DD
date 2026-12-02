@@ -2,11 +2,13 @@
 
 function Visor() {
   var refs = { v3: null, v2: null, vr: null, split: null, single: null, divider: null };
+  if (typeof window !== "undefined") window.__visorRefs = refs;
   var canvases = { v3: null, v2: null, vr: null };
   var btnSwapV3 = null;
   var btnSwapV2 = null;
   var modo2D = false;
   var planoActivo = false;
+  var panelDerechoVisible = true;
   var orientacionPlano = "z";
 
   function kernelVars() {
@@ -330,6 +332,13 @@ function Visor() {
     if (btnSwapV2) btnSwapV2.textContent = "2D";
     if (btnSwapV3) btnSwapV3.textContent = "2D";
     anadirBotonesPlanoSiDividido();
+    if (canvases.v2 && canvases.v2._gizmo2DWidget) canvases.v2._gizmo2DWidget.style.display = "flex";
+    // Reset panel derecho visible y divisor a 0.5 al entrar en 2D.
+    panelDerechoVisible = true;
+    if (refs.vr) refs.vr.style.display = "";
+    if (refs.divider) refs.divider.style.display = "";
+    if (refs.v2 && refs.vr) { refs.v2.style.flex = "1"; refs.vr.style.flex = "1"; }
+    if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") Kernel.vars("visor-2d-panel", 0.5);
     // Repoblar paneles: izquierdo en 2D (plano) y derecho con el plano de corte.
     redibujarVisor();
   }
@@ -344,6 +353,7 @@ function Visor() {
     }
     if (btnSwapV3) btnSwapV3.textContent = "3D";
     if (btnSwapV2) btnSwapV2.textContent = "3D";
+    if (canvases.v2 && canvases.v2._gizmo2DWidget) canvases.v2._gizmo2DWidget.style.display = "none";
     redibujarVisor();
   }
 
@@ -385,28 +395,118 @@ function Visor() {
 
   var _planoBtnsAdded = false;
   function anadirBotonesPlanoSiDividido() {
-    if (_planoBtnsAdded) return;
-    if (!esModoDividido()) return;
-    _planoBtnsAdded = true;
-    if (canvases.v2) {
-      crearBotonPlano(canvases.v2, planoActivo ? "Ocultar corte" : "Mostrar corte", function () {
-        planoActivo = !planoActivo;
-        redibujarVisor();
-      });
-      crearBotonPlano(canvases.v2, "Plano", function () { cambiarOrientacionPlano(); });
-      crearBotonPlano(canvases.v2, "Arriba", function () { moverPlanoArriba(); });
-      crearBotonPlano(canvases.v2, "Abajo", function () { moverPlanoAbajo(); });
-    }
-    if (canvases.vr) {
-      crearBotonPlano(canvases.vr, planoActivo ? "Ocultar corte" : "Mostrar corte", function () {
-        planoActivo = !planoActivo;
-        redibujarVisor();
-      });
-      crearBotonPlano(canvases.vr, "Plano", function () { cambiarOrientacionPlano(); });
-      crearBotonPlano(canvases.vr, "Arriba", function () { moverPlanoArriba(); });
-      crearBotonPlano(canvases.vr, "Abajo", function () { moverPlanoAbajo(); });
-    }
+    // Botones de plano ahora estan en el widget 2D (XYZ, Arriba, Abajo).
+    return;
   }
+
+    function crearWidgetGizmo2D(canvas2) {
+      var cont = document.createElement("div");
+      cont.style.position = "absolute";
+      cont.style.top = "10px";
+      cont.style.right = "10px";
+      cont.style.pointerEvents = "auto";
+      cont.style.zIndex = "10";
+      cont.style.fontFamily = "sans-serif";
+      cont.style.background = "rgba(0,0,0,0.35)";
+      cont.style.borderRadius = "6px";
+      cont.style.padding = "4px";
+      cont.style.display = "none";
+      cont.style.flexDirection = "column";
+      cont.style.alignItems = "center";
+      cont.style.gap = "0.2rem";
+
+      function mkBtn(txt, onClick, w) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = txt;
+        btn.className = "button is-small canvas3d-widget-button";
+        btn.style.padding = "0.3rem 0.5rem";
+        btn.style.fontSize = "0.85rem";
+        btn.style.fontWeight = "bold";
+        btn.style.minWidth = (w || "2.2rem");
+        btn.addEventListener("click", function (e) { e.stopPropagation(); onClick(); });
+        return btn;
+      }
+
+      var rowTop = document.createElement("div");
+      rowTop.style.display = "flex";
+      rowTop.style.gap = "0.2rem";
+      rowTop.style.justifyContent = "center";
+      var btnUp = mkBtn("\u25b2", function () { canvas2.panear(0, -20); });
+      rowTop.appendChild(btnUp);
+      cont.appendChild(rowTop);
+
+      var rowMid = document.createElement("div");
+      rowMid.style.display = "flex";
+      rowMid.style.gap = "0.2rem";
+      rowMid.style.justifyContent = "center";
+      var btnLeft = mkBtn("\u25c0", function () { canvas2.panear(-20, 0); });
+      var btnFit = mkBtn("\u2302", function () { canvas2.resetearVista(); }, "2.6rem");
+      var btnRight = mkBtn("\u25b6", function () { canvas2.panear(20, 0); });
+      rowMid.appendChild(btnLeft);
+      rowMid.appendChild(btnFit);
+      rowMid.appendChild(btnRight);
+      cont.appendChild(rowMid);
+
+      var rowBot = document.createElement("div");
+      rowBot.style.display = "flex";
+      rowBot.style.gap = "0.2rem";
+      rowBot.style.justifyContent = "center";
+      var btnDown = mkBtn("\u25bc", function () { canvas2.panear(0, 20); });
+      rowBot.appendChild(btnDown);
+      cont.appendChild(rowBot);
+
+      var rowPlane = document.createElement("div");
+      rowPlane.style.display = "flex";
+      rowPlane.style.gap = "0.2rem";
+      rowPlane.style.justifyContent = "center";
+      rowPlane.style.marginTop = "0.2rem";
+      var btnXYZ = mkBtn("XYZ", function () { cambiarOrientacionPlano(); }, "2.6rem");
+      var btnArriba = mkBtn("\u25b2P", function () { moverPlanoArriba(); });
+      var btnAbajo = mkBtn("\u25bcP", function () { moverPlanoAbajo(); });
+      rowPlane.appendChild(btnXYZ);
+      rowPlane.appendChild(btnArriba);
+      rowPlane.appendChild(btnAbajo);
+      cont.appendChild(rowPlane);
+
+      // Fila: zoom - / + y ajustar vista.
+      var rowZoom = document.createElement("div");
+      rowZoom.style.display = "flex";
+      rowZoom.style.gap = "0.2rem";
+      rowZoom.style.justifyContent = "center";
+      rowZoom.style.marginTop = "0.2rem";
+      var btnMinus = mkBtn("-", function () { canvas2.alejar(); });
+      var btnPlus = mkBtn("+", function () { canvas2.acercar(); });
+      var btnFit2 = mkBtn("⌂", function () { canvas2.resetearVista(); });
+      rowZoom.appendChild(btnMinus);
+      rowZoom.appendChild(btnPlus);
+      rowZoom.appendChild(btnFit2);
+      cont.appendChild(rowZoom);
+
+      var btnRef = mkBtn("Referencia", function () {
+        panelDerechoVisible = !panelDerechoVisible;
+        var vrWrap = (canvases.vr && canvases.vr.wrapper) ? canvases.vr.wrapper : null;
+        var divNode = (typeof window !== "undefined" && window.__visorRefs) ? window.__visorRefs.divider : null;
+        if (vrWrap) vrWrap.parentElement.style.display = panelDerechoVisible ? "" : "none";
+        if (divNode) divNode.style.display = panelDerechoVisible ? "" : "none";
+        if (panelDerechoVisible) {
+          if (refs.v2 && refs.vr) { refs.v2.style.flex = "1"; refs.vr.style.flex = "1"; }
+          if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") Kernel.vars("visor-2d-panel", 0.5);
+          if (canvases.vr) canvases.vr.redimensionar();
+        }
+        redibujarVisor();
+        btnRef.textContent = panelDerechoVisible ? "Referencia" : "Referencia (oculto)";
+      }, "6rem");
+      btnRef.style.marginTop = "0.2rem";
+      cont.appendChild(btnRef);
+
+      canvas2._gizmo2DWidget = cont;
+      if (canvas2.wrapper && typeof canvas2.wrapper.appendChild === "function") {
+        canvas2.wrapper.appendChild(cont);
+      }
+      return cont;
+    }
+
 
   function initCanvas(node, key) {
     if (!node || node._canvas3d) return;
@@ -434,10 +534,16 @@ function Visor() {
     if (esPanelEditor3D) {
       if (!canvas._coordWidget) crearWidgetCoordenadas(canvas);
       if (!canvas._gizmoWidget) crearWidgetGizmo3D(canvas);
-      // Gizmo activado por defecto.
+      // Coordenadas y Gizmo activados por defecto.
+      canvas._sistemaCoordenadasActivo = true;
       canvas._gizmo = canvas._gizmo || { activo: true };
       canvas._gizmo.activo = true;
+      if (canvas._coordWidgetUpdate) canvas._coordWidgetUpdate();
       if (canvas._gizmoWidgetUpdate) canvas._gizmoWidgetUpdate();
+    }
+    // Widget 2D exclusivo del panel izquierdo (v2).
+    if (key === "v2") {
+      if (!canvas._gizmo2DWidget) crearWidgetGizmo2D(canvas);
     }
 
     function crearBotonCanvas(texto, onClick, protegido) {
@@ -818,30 +924,10 @@ function Visor() {
     }
 
     // Botones para activar/desactivar widgets 3D independientes (DOM overlays)
-    var btnCoord = crearBotonCanvas("Coord", function () {
-      var nuevoEstado = !canvas._sistemaCoordenadasActivo;
-      canvas._sistemaCoordenadasActivo = nuevoEstado;
-      // Aplicar a todos los canvases
-      Object.keys(canvases).forEach(function (k) {
-        canvases[k]._sistemaCoordenadasActivo = nuevoEstado;
-        var btnK = canvases[k]._coordBtn;
-        if (btnK) btnK.textContent = nuevoEstado ? "Coord ON" : "Coord";
-        if (canvases[k]._coordWidgetUpdate) canvases[k]._coordWidgetUpdate();
-      });
-      btnCoord.textContent = nuevoEstado ? "Coord ON" : "Coord";
-    });
-    var btnGizmo = crearBotonCanvas("Gizmo", function () {
-      var nuevoEstado = !canvas._gizmo || !canvas._gizmo.activo;
-      // Aplicar a todos los canvases
-      Object.keys(canvases).forEach(function (k) {
-        canvases[k]._gizmo = canvases[k]._gizmo || { activo: false };
-        canvases[k]._gizmo.activo = nuevoEstado;
-        var btnK = canvases[k]._gizmoBtn;
-        if (btnK) btnK.textContent = nuevoEstado ? "Gizmo ON" : "Gizmo";
-        if (canvases[k]._gizmoWidgetUpdate) canvases[k]._gizmoWidgetUpdate();
-      });
-      btnGizmo.textContent = nuevoEstado ? "Gizmo ON" : "Gizmo";
-    });
+    // Coordenadas y Gizmo activados por defecto (sin botones toggle).
+    canvas._sistemaCoordenadasActivo = true;
+    canvas._gizmo = canvas._gizmo || { activo: true };
+    canvas._gizmo.activo = true;
     var btnRejilla = crearBotonCanvas("#", function () {
       var nuevoEstado = !canvas.rejillaActiva;
       Object.keys(canvases).forEach(function (k) {
@@ -874,10 +960,8 @@ function Visor() {
       canvas.agregarWidget("topLeft", btnW, true, true);
     }
     // Guardar referencias para actualizar texto desde otros canvases
-    canvas._coordBtn = btnCoord;
-    canvas._gizmoBtn = btnGizmo;
-    if (canvas._gizmo && canvas._gizmo.activo) btnGizmo.textContent = "Gizmo ON";
     canvas._rejillaBtn = btnRejilla;
+    btnRejilla.textContent = canvas.rejillaActiva ? "# ON" : "#";
     canvas._wBtn = btnW;
 
     if (key === "v3") {
@@ -887,30 +971,7 @@ function Visor() {
       btnSwapV2 = crearSwapWidget(canvas, null);
     }
 
-    if (esModoDividido()) {
-      crearBotonPlano(canvas, planoActivo ? "Ocultar corte" : "Mostrar corte", function () {
-        planoActivo = !planoActivo;
-        redibujarVisor();
-      });
-      if (planoActivo) {
-        crearBotonPlano(canvas, "Plano", function () { cambiarOrientacionPlano(); });
-        crearBotonPlano(canvas, "Arriba", function () { moverPlanoArriba(); });
-        crearBotonPlano(canvas, "Abajo", function () { moverPlanoAbajo(); });
-      }
-    }
-
-    // Botones de proyección y vistas (esquina bottomRight)
-    var btnProy = crearBotonVista(canvas, canvas.vista === "ortogonal" ? "Persp" : "Orto", function () {
-      canvas.establecerProyeccion();
-      btnProy.textContent = canvas.vista === "ortogonal" ? "Persp" : "Orto";
-    });
-    crearBotonVista(canvas, "Arriba", function () { canvas.establecerVistaArriba(); });
-    crearBotonVista(canvas, "Abajo", function () { canvas.establecerVistaAbajo(); });
-    crearBotonVista(canvas, "Izq", function () { canvas.establecerVistaIzq(); });
-    crearBotonVista(canvas, "Der", function () { canvas.establecerVistaDerecha(); });
-    crearBotonVista(canvas, "Superior", function () { canvas.establecerVistaSuperior(); });
-    crearBotonVista(canvas, "Inferior", function () { canvas.establecerVistaInferior(); });
-    crearBotonVista(canvas, "Isom", function () { canvas.establecerVistaIsometrica(); });
+    // Botones de plano ahora estan en el widget 2D (XYZ, Arriba, Abajo).
 
     if (typeof canvas.agregarOpcionContextual === "function") {
       canvas.agregarOpcionContextual("Zoom in", function () { canvas.acercar(); });
@@ -1003,6 +1064,18 @@ function Visor() {
       if (_c.vr) _c.vr.redimensionar();
       var _rv = dc().redibujarVisor;
       if (typeof _rv === "function") _rv();
+
+      // Actualizar kernel-var visor-2d-panel (0..1) segun posicion del divisor (sin acciones extremas).
+      try {
+        var _vr2 = _r.vr, _v22 = _r.v2;
+        if (_v22 && _vr2) {
+          var _tw = _v22.getBoundingClientRect().width + _vr2.getBoundingClientRect().width;
+          var _ratio = (_tw > 0) ? (_v22.getBoundingClientRect().width / _tw) : 0.5;
+          if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
+            Kernel.vars("visor-2d-panel", _ratio);
+          }
+        }
+      } catch (e) {}
     };
     document.addEventListener("mousemove", function (e) { if (node.isConnected) onMove(e.clientX, e.clientY); });
     document.addEventListener("touchmove", function (e) {
@@ -1012,7 +1085,36 @@ function Visor() {
       }
     }, { passive: false });
     var onUp = function () {
+      if (!dragging) return;
       dragging = false;
+      // Acciones extremas solo al soltar.
+      try {
+        var _r = (dc().refs) || {};
+        var _c = (dc().canvases) || {};
+        var _v22 = _r.v2, _vr2 = _r.vr;
+        if (_v22 && _vr2) {
+          var _tw = _v22.getBoundingClientRect().width + _vr2.getBoundingClientRect().width;
+          var _ratio = (_tw > 0) ? (_v22.getBoundingClientRect().width / _tw) : 0.5;
+          if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
+            if (_ratio <= 0.1) {
+              // Cerrando panel izquierdo -> volver a modo 3D.
+              Kernel.vars("visor-2d-panel", 0.5);
+              if (typeof activar3D === "function") activar3D();
+            } else if (_ratio >= 0.9) {
+              // Cerrando panel derecho -> desactivar referencia.
+              panelDerechoVisible = false;
+              if (refs.vr) refs.vr.style.display = "none";
+              if (refs.divider) refs.divider.style.display = "none";
+              if (_c.vr) _c.vr.redimensionar();
+              if (refs.v2 && refs.vr) { refs.v2.style.flex = "1"; refs.vr.style.flex = "1"; }
+              Kernel.vars("visor-2d-panel", 0.5);
+              if (typeof redibujarVisor === "function") redibujarVisor();
+            } else {
+              Kernel.vars("visor-2d-panel", _ratio);
+            }
+          }
+        }
+      } catch (e) {}
     };
     document.addEventListener("mouseup", onUp);
     document.addEventListener("touchend", onUp);

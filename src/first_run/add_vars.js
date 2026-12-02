@@ -32,6 +32,7 @@ function add_vars() {
   nueva_var("PC", null);
   nueva_var("Modo-edicion", false);
   nueva_var("Modo-actual", 1);
+  nueva_var("visor-2d-panel", 0.5);
 
   return true;
 }

@@ -11,7 +11,7 @@ function Canvas3D(container, opciones) {
   this.container = container;
   this.ancho = opciones.ancho || opciones.width || 320;
   this.alto = opciones.alto || opciones.height || 240;
-  this.vista = opciones.vista || "perspectiva";
+  this.vista = opciones.vista || "ortogonal";
   this.distancia = (typeof opciones.distancia === "number") ? opciones.distancia : 5;
   this.limiteEtiquetas = (typeof opciones.limiteEtiquetas === "number") ? opciones.limiteEtiquetas : 50;
   this.tema = opciones.tema || "oscuro";
@@ -19,8 +19,9 @@ function Canvas3D(container, opciones) {
   this.panX = 0;
   this.panY = 0;
   // Vista isometrica por defecto: desde arriba, viendo X, Y, Z positivos.
-  this.theta = (typeof opciones.theta === "number") ? opciones.theta : Math.PI / 4;
-  this.phi = (typeof opciones.phi === "number") ? opciones.phi : Math.acos(1 / Math.sqrt(3));
+  // Isometrica desde el octante positivo (X+, Y+, Z+): camara en (-,-,-).
+  this.theta = (typeof opciones.theta === "number") ? opciones.theta : 5 * Math.PI / 4;
+  this.phi = (typeof opciones.phi === "number") ? opciones.phi : (Math.PI - Math.acos(1 / Math.sqrt(3)));
   this.roll = (typeof opciones.roll === "number") ? opciones.roll : 0;
   this.radio = (typeof opciones.radio === "number") ? opciones.radio : 5;
   this.camara = opciones.camara || this._calcularCamara();
@@ -29,10 +30,14 @@ function Canvas3D(container, opciones) {
   this.modoPan = false;
   this.ultimoMouse = null;
   this.bloqueado = false;
-  this.rejillaActiva = opciones.rejillaActiva === true;
+  this.rejillaActiva = (opciones.rejillaActiva === false) ? false : true;
   this.capasVisibles = (opciones.capasVisibles && typeof opciones.capasVisibles === "object") ? opciones.capasVisibles : {};
   this.widgetsOcultos = false;
   this._chromeWidgets = [];
+  this.barraTextoVisible = true;
+  this.barraTextoMensaje = "";
+  this.barraTextoColor = "";
+  this.barraTextoTemporalTimer = null;
 
   this.wrapper = document.createElement("div");
   this.wrapper.style.position = "relative";
@@ -64,6 +69,7 @@ function Canvas3D(container, opciones) {
   this._bindEventos();
   this._bindRedimension();
   this._actualizarRoll();
+  this._crearBarraTexto();
   this.limpiar();
 }
 
@@ -447,8 +453,8 @@ Canvas3D.prototype.establecerVistaInferior = function () {
 
 Canvas3D.prototype.establecerVistaIsometrica = function () {
   var dist = (typeof this.radio === "number" && this.radio > 0) ? this.radio : 5;
-  var theta = Math.PI / 4;
-  var phi = Math.acos(1 / Math.sqrt(3));
+  var theta = 5 * Math.PI / 4;
+  var phi = Math.PI - Math.acos(1 / Math.sqrt(3));
   this.vista = "perspectiva";
   this.theta = theta;
   this.phi = phi;
@@ -733,6 +739,84 @@ Canvas3D.prototype.establecerCapaVisible = function (capa, visible) {
 
 Canvas3D.prototype.capaVisible = function (capa) {
   return this._capaVisible(capa);
+};
+
+Canvas3D.prototype._crearBarraTexto = function () {
+  if (this.barraTexto) return this.barraTexto;
+  var bar = document.createElement("div");
+  bar.style.position = "absolute";
+  bar.style.bottom = "0";
+  bar.style.left = "0";
+  bar.style.right = "0";
+  bar.style.minHeight = "16px";
+  bar.style.padding = "2px 6px";
+  bar.style.fontSize = "11px";
+  bar.style.lineHeight = "1.2";
+  bar.style.textAlign = "center";
+  bar.style.background = "rgba(0,0,0,0.55)";
+  bar.style.color = this.barraTextoColor || "#ffffff";
+  bar.style.cursor = "default";
+  bar.style.zIndex = "6";
+  bar.style.boxSizing = "border-box";
+  bar.style.display = this.barraTextoVisible ? "block" : "none";
+  bar.style.pointerEvents = "auto";
+  bar.textContent = this.barraTextoMensaje || "";
+  if (this.wrapper && typeof this.wrapper.appendChild === "function") {
+    this.wrapper.appendChild(bar);
+  }
+  this.barraTexto = bar;
+  if (this._chromeWidgets) this._chromeWidgets.push(bar);
+  return bar;
+};
+
+Canvas3D.prototype.establecerBarraTexto = function (mensaje, color) {
+  this.barraTextoMensaje = (mensaje == null) ? "" : String(mensaje);
+  if (color) this.barraTextoColor = color;
+  if (!this.barraTextoTemporalTimer && this.barraTexto) {
+    this.barraTexto.textContent = this.barraTextoMensaje;
+    if (this.barraTextoColor) this.barraTexto.style.color = this.barraTextoColor;
+  }
+  return this.barraTextoMensaje;
+};
+
+Canvas3D.prototype.mostrarBarraTexto = function (visible) {
+  this.barraTextoVisible = (visible !== false);
+  if (this.barraTexto) this.barraTexto.style.display = this.barraTextoVisible ? "block" : "none";
+  return this.barraTextoVisible;
+};
+
+Canvas3D.prototype.barraTextoClickeable = function (fn) {
+  if (!this.barraTexto) return false;
+  if (typeof fn === "function") {
+    this.barraTexto.style.cursor = "pointer";
+    var self = this;
+    this.barraTexto.onclick = function (e) { e.stopPropagation(); fn(e); };
+  } else {
+    this.barraTexto.style.cursor = "default";
+    this.barraTexto.onclick = null;
+  }
+  return true;
+};
+
+Canvas3D.prototype.mensajeTemporalBarra = function (mensaje, color, duracion) {
+  var self = this;
+  if (this.barraTextoTemporalTimer) {
+    clearTimeout(this.barraTextoTemporalTimer);
+    this.barraTextoTemporalTimer = null;
+  }
+  if (this.barraTexto) {
+    this.barraTexto.textContent = (mensaje == null) ? "" : String(mensaje);
+    if (color) this.barraTexto.style.color = color;
+  }
+  var ms = (typeof duracion === "number" && duracion > 0) ? duracion : 2000;
+  this.barraTextoTemporalTimer = setTimeout(function () {
+    self.barraTextoTemporalTimer = null;
+    if (self.barraTexto) {
+      self.barraTexto.textContent = self.barraTextoMensaje;
+      if (self.barraTextoColor) self.barraTexto.style.color = self.barraTextoColor;
+    }
+  }, ms);
+  return true;
 };
 
 Canvas3D.prototype.renderizar = function () {

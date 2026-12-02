@@ -89,6 +89,17 @@ function nuevoModeloCommand() {
     Kernel.vars("ModeloActual", m);
   }
   marcarArchivoGuardado("nuevo.3dd", "");
+  if (typeof window !== "undefined" && window.__visorCanvases) {
+    Object.keys(window.__visorCanvases).forEach(function (k) {
+      var cv = window.__visorCanvases[k];
+      if (!cv) return;
+      cv.rejillaActiva = true;
+      cv.vista = "ortogonal";
+      if (typeof cv._actualizarRoll === "function") { cv.roll = 0; cv._actualizarRoll(); }
+      if (cv._rejillaBtn) cv._rejillaBtn.textContent = "# ON";
+      if (typeof cv.renderizar === "function") cv.renderizar();
+    });
+  }
   ventanaModelo((typeof getStr === "function") ? getStr("Nuevo") : "Nuevo", React.createElement("p", null, "Modelo creado en memoria."));
   return true;
 }
@@ -582,6 +593,20 @@ function abrirModeloPorNombre(nombre, code, tipo) {
         Kernel.vars("ModeloActual", modelo);
         marcarArchivoGuardado(nombre, tipo === "embebido" ? "embebido" : "memoria");
         if (typeof actualizarTituloPagina === "function") actualizarTituloPagina();
+        // Por defecto: grid activo y vista ortogonal en todos los canvas.
+        if (typeof window !== "undefined" && window.__visorCanvases) {
+          Object.keys(window.__visorCanvases).forEach(function (k) {
+            var cv = window.__visorCanvases[k];
+            if (!cv) return;
+            cv.rejillaActiva = true;
+            cv.vista = "ortogonal";
+            cv.roll = (typeof cv._actualizarRoll === "function") ? (cv.roll || 0) : cv.roll;
+            if (typeof cv._actualizarRoll === "function") cv._actualizarRoll();
+            if (cv._rejillaBtn) cv._rejillaBtn.textContent = "# ON";
+            if (typeof cv.renderizar === "function") cv.renderizar();
+          });
+          if (typeof redibujarVisor === "function") redibujarVisor();
+        }
         if (typeof Memoria !== "undefined" && Memoria && typeof Memoria.set === "function") {
           var recientes = Memoria.get("archivos-recientes", []);
           if (!Array.isArray(recientes)) recientes = [];
