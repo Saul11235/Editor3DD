@@ -31,6 +31,8 @@ function Canvas3D(container, opciones) {
   this.bloqueado = false;
   this.rejillaActiva = opciones.rejillaActiva === true;
   this.capasVisibles = (opciones.capasVisibles && typeof opciones.capasVisibles === "object") ? opciones.capasVisibles : {};
+  this.widgetsOcultos = false;
+  this._chromeWidgets = [];
 
   this.wrapper = document.createElement("div");
   this.wrapper.style.position = "relative";
@@ -340,13 +342,13 @@ Canvas3D.prototype.limpiar = function () {
   this.renderizar();
 };
 
-Canvas3D.prototype.agregarPunto = function (x, y, z, color, tamano) {
-  this.elementos.push({ tipo: "punto", x: _numero(x), y: _numero(y), z: _numero(z), color: color || null, colorKey: "nodo", tamano: tamano || 4, seleccionado: false });
+Canvas3D.prototype.agregarPunto = function (x, y, z, color, tamano, colorKey) {
+  this.elementos.push({ tipo: "punto", x: _numero(x), y: _numero(y), z: _numero(z), color: color || null, colorKey: colorKey || "nodo", tamano: tamano || 4, seleccionado: false });
   return this.elementos.length;
 };
 
-Canvas3D.prototype.agregarLinea = function (a, b, color) {
-  this.elementos.push({ tipo: "linea", a: _aPunto(a), b: _aPunto(b), color: color || null, colorKey: "elemento" });
+Canvas3D.prototype.agregarLinea = function (a, b, color, colorKey) {
+  this.elementos.push({ tipo: "linea", a: _aPunto(a), b: _aPunto(b), color: color || null, colorKey: colorKey || "elemento" });
   return this.elementos.length;
 };
 
@@ -944,7 +946,7 @@ Canvas3D.prototype.agregarOpcionContextual = function (etiqueta, fn) {
   return true;
 };
 
-Canvas3D.prototype.agregarWidget = function (posicion, widget) {
+Canvas3D.prototype.agregarWidget = function (posicion, widget, protegido, primero) {
   if (!Object.prototype.hasOwnProperty.call(this.widgets, posicion)) return false;
   var elemento = (typeof widget === "function") ? widget() : widget;
   if (!elemento || typeof elemento.appendChild !== "function" && elemento.nodeType !== 1) {
@@ -953,11 +955,29 @@ Canvas3D.prototype.agregarWidget = function (posicion, widget) {
   if (elemento && typeof elemento.nodeType === "number") {
     this.widgets[posicion].push(elemento);
     if (this.widgetContainers[posicion]) {
-      this.widgetContainers[posicion].appendChild(elemento);
+      if (primero) {
+        this.widgetContainers[posicion].insertBefore(elemento, this.widgetContainers[posicion].firstChild);
+      } else {
+        this.widgetContainers[posicion].appendChild(elemento);
+      }
+    }
+    if (!protegido) {
+      this._chromeWidgets.push(elemento);
     }
     return true;
   }
   return false;
+};
+
+Canvas3D.prototype.establecerWidgetsVisibles = function (visible) {
+  this.widgetsOcultos = (visible === false);
+  var self = this;
+  (this._chromeWidgets || []).forEach(function (el) {
+    if (!el) return;
+    el.style.display = visible ? "" : "none";
+  });
+  if (this._coordWidgetUpdate) this._coordWidgetUpdate();
+  if (this._gizmoWidgetUpdate) this._gizmoWidgetUpdate();
 };
 
 if (typeof window !== "undefined") {

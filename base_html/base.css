@@ -1,6 +1,22 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body.h-100 {
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#root.h-100 {
+  height: 100%;
+  height: 100dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 :root {
@@ -73,4 +89,19 @@ html {
 }
 .navbar-item.has-dropdown > .navbar-link {
   padding-right: 0.5rem !important;
+}
+
+/* Movil: los dropdowns del navbar solo se muestran al activarlos. */
+@media screen and (max-width: 1023px) {
+  .navbar-item.has-dropdown .navbar-dropdown {
+    display: none !important;
+  }
+  .navbar-item.has-dropdown.is-active .navbar-dropdown {
+    display: block !important;
+  }
+  .navbar-menu.is-active {
+    max-height: calc(100dvh - 3.25rem);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 }

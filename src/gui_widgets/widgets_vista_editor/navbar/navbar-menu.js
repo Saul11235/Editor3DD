@@ -36,7 +36,7 @@ function NavbarMenu(tituloMenu, items) {
     }, itemLabel);
   });
 
-  return cr("div", { className: "navbar-item has-dropdown is-hoverable", dir: rtl ? "rtl" : "ltr" },
+  return cr("div", { className: "navbar-item has-dropdown", dir: rtl ? "rtl" : "ltr" },
     cr("a", {
       className: "navbar-link",
       href: "#",

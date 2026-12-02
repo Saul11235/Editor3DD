@@ -134,7 +134,7 @@ function Visor() {
     });
     btn.textContent = modo2D ? "2D" : "3D";
     if (canvas && typeof canvas.agregarWidget === "function") {
-      canvas.agregarWidget("topLeft", btn);
+      canvas.agregarWidget("topLeft", btn, true, true);
     }
     return btn;
   }
@@ -153,7 +153,7 @@ function Visor() {
       onClick();
     });
     if (canvas && typeof canvas.agregarWidget === "function") {
-      canvas.agregarWidget("topRight", btn);
+      canvas.agregarWidget("bottomRight", btn);
     }
     return btn;
   }
@@ -254,6 +254,39 @@ function Visor() {
         var b = nodeMap[e.n2];
         if (a && b && (mostrarNodo(a) || mostrarNodo(b) || !soloSeleccion)) canvas.agregarLinea({ x: a.x, y: a.y, z: a.z }, { x: b.x, y: b.y, z: b.z });
       });
+
+      // Apoyos (reacciones): dibujar un pequeno soporte en el nodo.
+      (modelo.reacciones || []).forEach(function (r) {
+        var n = nodeMap[r.nodo];
+        if (!n) return;
+        var s = 3;
+        // Punto central
+        canvas.agregarPunto(n.x, n.y, n.z, null, 5, "apoyo");
+        // Tripode: tres lineas cortas hacia abajo/afuera (color apoyo)
+        canvas.agregarLinea({ x: n.x, y: n.y, z: n.z }, { x: n.x + s, y: n.y, z: n.z - s }, null, "apoyo");
+        canvas.agregarLinea({ x: n.x, y: n.y, z: n.z }, { x: n.x - s, y: n.y, z: n.z - s }, null, "apoyo");
+        canvas.agregarLinea({ x: n.x, y: n.y, z: n.z }, { x: n.x, y: n.y + s, z: n.z - s }, null, "apoyo");
+        canvas.agregarLinea({ x: n.x, y: n.y, z: n.z }, { x: n.x, y: n.y - s, z: n.z - s }, null, "apoyo");
+      });
+
+      // Cargas por nodo (caso de carga 0): fuerzas y momentos.
+      var casos = (modelo.casosCarga && modelo.casosCarga.length) ? modelo.casosCarga : [];
+      var caso = casos.length ? casos[0] : null;
+      if (caso && Array.isArray(caso.nodosCargados)) {
+        caso.nodosCargados.forEach(function (c) {
+          var n = nodeMap[c.nodo];
+          if (!n) return;
+          var fx = c.fx || 0, fy = c.fy || 0, fz = c.fz || 0;
+          var mx = c.mxx || 0, my = c.myy || 0, mz = c.mzz || 0;
+          var esc = 0.05;
+          if (fx !== 0 || fy !== 0 || fz !== 0) {
+            canvas.agregarVector({ x: n.x, y: n.y, z: n.z }, { x: fx * esc, y: fy * esc, z: fz * esc }, null);
+          }
+          if (mx !== 0 || my !== 0 || mz !== 0) {
+            canvas.agregarVector({ x: n.x, y: n.y, z: n.z }, { x: mx * esc, y: my * esc, z: mz * esc }, null);
+          }
+        });
+      }
     } else if (!mostrarPlano) {
       var s = 1;
       var verts = [[-s, -s, -s], [s, -s, -s], [s, s, -s], [-s, s, -s], [-s, -s, s], [s, -s, s], [s, s, s], [-s, s, s]];
@@ -267,6 +300,13 @@ function Visor() {
     if (canvases.v3) poblarCanvas(canvases.v3, modeloActual(), false, false, false);
     if (canvases.v2) poblarCanvas(canvases.v2, modeloActual(), planoActivo && esModoDividido(), false, true);
     if (canvases.vr) poblarCanvas(canvases.vr, modeloActual(), false, planoActivo && esModoDividido(), false);
+  }
+  if (typeof window !== "undefined") {
+    window.__visorDividerCtx = window.__visorDividerCtx || {};
+    var _dc = window.__visorDividerCtx;
+    _dc.refs = refs;
+    _dc.canvases = canvases;
+    _dc.redibujarVisor = redibujarVisor;
   }
 
   function activar2D() {
@@ -394,11 +434,13 @@ function Visor() {
     if (esPanelEditor3D) {
       if (!canvas._coordWidget) crearWidgetCoordenadas(canvas);
       if (!canvas._gizmoWidget) crearWidgetGizmo3D(canvas);
-      if (canvas._coordWidgetUpdate) canvas._coordWidgetUpdate();
+      // Gizmo activado por defecto.
+      canvas._gizmo = canvas._gizmo || { activo: true };
+      canvas._gizmo.activo = true;
       if (canvas._gizmoWidgetUpdate) canvas._gizmoWidgetUpdate();
     }
 
-    function crearBotonCanvas(texto, onClick) {
+    function crearBotonCanvas(texto, onClick, protegido) {
       var btn = document.createElement("button");
       btn.type = "button";
       btn.textContent = texto;
@@ -411,7 +453,7 @@ function Visor() {
         onClick();
       });
       if (canvas && typeof canvas.agregarWidget === "function") {
-        canvas.agregarWidget("topRight", btn);
+        canvas.agregarWidget("bottomRight", btn, !!protegido);
       }
       return btn;
     }
@@ -463,7 +505,7 @@ function Visor() {
 
       function actualizar() {
         if (!canvas || !canvas._proyectar) return;
-        cont.style.display = canvas._sistemaCoordenadasActivo ? "block" : "none";
+        cont.style.display = (canvas.widgetsOcultos) ? "none" : (canvas._sistemaCoordenadasActivo ? "block" : "none");
         var t = canvas.theta || 0;
         var p = canvas.phi || 0.8;
         var r = canvas.roll || 0;
@@ -544,20 +586,25 @@ function Visor() {
     }
 
     function crearWidgetGizmo3D(canvas) {
-      var tam = 16;
+      var tam = 24;
       var lado = tam * 2 + 40;
       var cont = document.createElement("div");
       cont.style.position = "absolute";
-      cont.style.bottom = "10px";
+      cont.style.top = "10px";
       cont.style.right = "10px";
+      cont.style.transform = "none";
       cont.style.width = lado + "px";
-      cont.style.height = lado + "px";
+      cont.style.height = "auto";
       cont.style.pointerEvents = "auto";
       cont.style.zIndex = "10";
       cont.style.fontFamily = "sans-serif";
       cont.style.background = "rgba(0,0,0,0.3)";
       cont.style.borderRadius = "6px";
       cont.style.padding = "4px";
+      cont.style.display = "flex";
+      cont.style.flexDirection = "column";
+      cont.style.alignItems = "center";
+      cont.style.gap = "0.25rem";
 
       var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("width", lado);
@@ -642,7 +689,7 @@ function Visor() {
 
       function actualizar() {
         if (!canvas || !canvas._proyectar) return;
-        cont.style.display = (canvas._gizmo && canvas._gizmo.activo) ? "block" : "none";
+        cont.style.display = (canvas.widgetsOcultos) ? "none" : ((canvas._gizmo && canvas._gizmo.activo) ? "block" : "none");
         var t = canvas.theta || 0;
         var p = canvas.phi || 0.8;
         var r = canvas.roll || 0;
@@ -741,14 +788,34 @@ function Visor() {
       actualizar();
     }
 
-    crearBotonCanvas("+", function () { canvas.acercar(); });
-    crearBotonCanvas("-", function () { canvas.alejar(); });
+    if (canvas._gizmoWidget) {
+      function crearBotonGizmo(texto, onClick) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = texto;
+        btn.className = "button is-small canvas3d-widget-button";
+        btn.style.padding = "0.4rem 0.7rem";
+        btn.style.fontSize = "1.1rem";
+        btn.style.fontWeight = "bold";
+        btn.addEventListener("click", function (e) { e.stopPropagation(); onClick(); });
+        canvas._gizmoWidget.appendChild(btn);
+        return btn;
+      }
+      crearBotonGizmo("+", function () { canvas.acercar(); });
+      crearBotonGizmo("-", function () { canvas.alejar(); });
+      crearBotonGizmo("⌂", function () { canvas.resetearVista(); });
+    } else {
+      crearBotonCanvas("+", function () { canvas.acercar(); });
+      crearBotonCanvas("-", function () { canvas.alejar(); });
+    }
     var btnPan = crearBotonCanvas("✥", function () {
       canvas.modoPan = !canvas.modoPan;
       btnPan.textContent = canvas.modoPan ? "✥ on" : "✥";
     });
-    crearBotonCanvas("⌂", function () { canvas.resetearVista(); });
-    crearBotonCanvas("⛶", function () { canvas.resetearVista(); });
+    if (!canvas._gizmoWidget) {
+      crearBotonCanvas("⌂", function () { canvas.resetearVista(); });
+      crearBotonCanvas("⛶", function () { canvas.resetearVista(); });
+    }
 
     // Botones para activar/desactivar widgets 3D independientes (DOM overlays)
     var btnCoord = crearBotonCanvas("Coord", function () {
@@ -785,10 +852,33 @@ function Visor() {
       });
       btnRejilla.textContent = nuevoEstado ? "# ON" : "#";
     });
+    var btnW = document.createElement("button");
+    btnW.type = "button";
+    btnW.textContent = "W";
+    btnW.className = "button is-small canvas3d-widget-button";
+    btnW.style.padding = "0.35rem 0.5rem";
+    btnW.style.fontSize = "0.8rem";
+    btnW.style.fontWeight = "bold";
+    btnW.style.marginBottom = "0.25rem";
+    btnW.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var mostrar = canvas.widgetsOcultos; // if currently hidden, show
+      canvas.establecerWidgetsVisibles(mostrar);
+      if (canvas._coordWidgetUpdate) canvas._coordWidgetUpdate();
+      if (canvas._gizmoWidgetUpdate) canvas._gizmoWidgetUpdate();
+      btnW.textContent = "W";
+      btnW.style.opacity = mostrar ? "1" : "0.4";
+      btnW.style.filter = mostrar ? "none" : "grayscale(1)";
+    });
+    if (canvas && typeof canvas.agregarWidget === "function") {
+      canvas.agregarWidget("topLeft", btnW, true, true);
+    }
     // Guardar referencias para actualizar texto desde otros canvases
     canvas._coordBtn = btnCoord;
     canvas._gizmoBtn = btnGizmo;
+    if (canvas._gizmo && canvas._gizmo.activo) btnGizmo.textContent = "Gizmo ON";
     canvas._rejillaBtn = btnRejilla;
+    canvas._wBtn = btnW;
 
     if (key === "v3") {
       btnSwapV3 = crearSwapWidget(canvas, null);
@@ -833,6 +923,7 @@ function Visor() {
   function bindDivider(node) {
     if (!node || node._dividerBound) return;
     node._dividerBound = true;
+    function dc() { return (typeof window !== "undefined" && window.__visorDividerCtx) ? window.__visorDividerCtx : {}; }
     var startCoord = 0;
     var startSize = 0;
     var dragging = false;
@@ -864,16 +955,19 @@ function Visor() {
     }
 
     function iniciarArrastre(clientX, clientY) {
+      if (!node.isConnected) return;
       dragging = true;
+      var _r = (dc().refs) || {};
       if (orientacion === "horizontal") {
         startCoord = clientY;
-        if (refs.v2 && refs.v2.parentElement) startSize = refs.v2.getBoundingClientRect().height;
+        if (_r.v2 && _r.v2.parentElement) startSize = _r.v2.getBoundingClientRect().height;
       } else {
         startCoord = clientX;
-        if (refs.v2 && refs.v2.parentElement) startSize = refs.v2.getBoundingClientRect().width;
+        if (_r.v2 && _r.v2.parentElement) startSize = _r.v2.getBoundingClientRect().width;
       }
     }
     node.addEventListener("mousedown", function (e) {
+      if (!node.isConnected) return;
       iniciarArrastre(e.clientX, e.clientY);
       e.preventDefault();
     });
@@ -885,30 +979,34 @@ function Visor() {
     }, { passive: false });
 
     var onMove = function (clientX, clientY) {
-      if (!dragging || !refs.v2 || !refs.vr) return;
+      if (!node.isConnected) { dragging = false; return; }
+      var _r = (dc().refs) || {};
+      var _c = (dc().canvases) || {};
+      if (!dragging || !_r.v2 || !_r.vr) return;
       var coord = (orientacion === "horizontal") ? clientY : clientX;
       var delta = coord - startCoord;
       var total = 0;
       if (orientacion === "horizontal") {
-        total = (refs.v2.parentElement ? refs.v2.parentElement.getBoundingClientRect().height : 0) - 6;
+        total = (_r.v2.parentElement ? _r.v2.parentElement.getBoundingClientRect().height : 0) - 6;
         var newTop = Math.max(60, startSize + delta);
         if (newTop > total - 60) newTop = total - 60;
-        refs.v2.style.flex = "0 0 " + newTop + "px";
-        refs.vr.style.flex = "0 0 " + (total - newTop) + "px";
+        _r.v2.style.flex = "0 0 " + newTop + "px";
+        _r.vr.style.flex = "0 0 " + (total - newTop) + "px";
       } else {
-        total = (refs.v2.parentElement ? refs.v2.parentElement.getBoundingClientRect().width : 0) - 6;
+        total = (_r.v2.parentElement ? _r.v2.parentElement.getBoundingClientRect().width : 0) - 6;
         var newLeft = Math.max(60, startSize + delta);
         if (newLeft > total - 60) newLeft = total - 60;
-        refs.v2.style.flex = "0 0 " + newLeft + "px";
-        refs.vr.style.flex = "0 0 " + (total - newLeft) + "px";
+        _r.v2.style.flex = "0 0 " + newLeft + "px";
+        _r.vr.style.flex = "0 0 " + (total - newLeft) + "px";
       }
-      if (canvases.v2) canvases.v2.redimensionar();
-      if (canvases.vr) canvases.vr.redimensionar();
-      redibujarVisor();
+      if (_c.v2) _c.v2.redimensionar();
+      if (_c.vr) _c.vr.redimensionar();
+      var _rv = dc().redibujarVisor;
+      if (typeof _rv === "function") _rv();
     };
-    document.addEventListener("mousemove", function (e) { onMove(e.clientX, e.clientY); });
+    document.addEventListener("mousemove", function (e) { if (node.isConnected) onMove(e.clientX, e.clientY); });
     document.addEventListener("touchmove", function (e) {
-      if (dragging && e.touches && e.touches.length) {
+      if (node.isConnected && dragging && e.touches && e.touches.length) {
         onMove(e.touches[0].clientX, e.touches[0].clientY);
         e.preventDefault();
       }
@@ -941,20 +1039,22 @@ function Visor() {
     }
   }
 
-  return React.createElement("div", { className: "visor-3d", style: { flex: 1, minHeight: 0, width: "100%", position: "relative", display: "flex", flexDirection: "column", overflow: "hidden" } },
+  return React.createElement("div", { className: "visor-3d", dir: "ltr", style: { flex: 1, minHeight: 0, width: "100%", position: "relative", display: "flex", flexDirection: "column", overflow: "hidden" } },
     React.createElement("div", {
       ref: function (node) { refs.single = node; initCanvas(node, "v3"); },
       className: "visor-single",
+      dir: "ltr",
       style: { flex: 1, minHeight: 0, display: "block" }
     }),
     React.createElement("div", {
       ref: function (node) { refs.split = node; bindSplit(node); },
       className: "visor-split",
-      style: { flex: 1, minHeight: 0, display: "none", alignItems: "stretch" }
+      dir: "ltr",
+      style: { flex: 1, minHeight: 0, display: "none", alignItems: "stretch", direction: "ltr" }
     },
-      React.createElement("div", { ref: function (node) { refs.v2 = node; initCanvas(node, "v2"); }, style: { flex: 1, minWidth: 0, minHeight: 0, alignSelf: "stretch" } }),
-      React.createElement("div", { ref: function (node) { refs.divider = node; bindDivider(node); }, style: { background: "#4b5563", flexShrink: 0, alignSelf: "stretch" } }),
-      React.createElement("div", { ref: function (node) { refs.vr = node; initCanvas(node, "vr"); }, style: { flex: 1, minWidth: 0, minHeight: 0, alignSelf: "stretch" } })
+      React.createElement("div", { ref: function (node) { refs.v2 = node; initCanvas(node, "v2"); }, dir: "ltr", style: { flex: 1, minWidth: 0, minHeight: 0, alignSelf: "stretch", direction: "ltr" } }),
+      React.createElement("div", { ref: function (node) { refs.divider = node; bindDivider(node); }, dir: "ltr", style: { background: "#4b5563", flexShrink: 0, alignSelf: "stretch", direction: "ltr" } }),
+      React.createElement("div", { ref: function (node) { refs.vr = node; initCanvas(node, "vr"); }, dir: "ltr", style: { flex: 1, minWidth: 0, minHeight: 0, alignSelf: "stretch", direction: "ltr" } })
     )
   );
 }

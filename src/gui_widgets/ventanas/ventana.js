@@ -57,7 +57,7 @@ function Ventana(props) {
         position: "fixed",
         inset: "0",
         zIndex: zIndex,
-        height: "100vh",
+        height: "100dvh",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",

@@ -23,10 +23,13 @@ function refresh_gui() {
     document.documentElement.setAttribute("data-theme", "light");
   }
 
-  // Restaura el scroll global al cambiar de vista.
+  // El scroll se gestiona en #root (overflow-y: auto). Bloquear en el editor.
   if (typeof document !== "undefined") {
-    document.body.style.overflow = "";
-    document.documentElement.style.overflow = "";
+    var esEditor = !vars.VistaInicio;
+    var root = document.getElementById("root");
+    if (root) root.style.overflowY = esEditor ? "hidden" : "auto";
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
   }
 
   var view = null;
