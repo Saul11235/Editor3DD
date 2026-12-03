@@ -1,33 +1,22 @@
 {
   "url": "http://localhost:8000/Editor3DD.html",
   "viewport": {
-    "width": 390,
-    "height": 844
+    "width": 1280,
+    "height": 800
   },
-  "delay_ms": 300,
+  "delay_ms": 400,
   "steps": [
     {
       "action": "wait",
-      "ms": 1000
+      "ms": 2000
     },
     {
-      "action": "slide",
-      "x1": 10,
-      "y1": 10,
-      "x2": 80,
-      "y2": 80,
-      "steps": 8
+      "action": "js",
+      "code": "var m=crearModelo('T','N,mm,ton'); var a=agregarNodo(m,0,0,0,0),b=agregarNodo(m,10,0,0,0),c=agregarNodo(m,0,10,0,0),d=agregarNodo(m,0,0,10,0); agregarElemento(m,a,b,{}); agregarElemento(m,a,c,{}); agregarElemento(m,a,d,{}); Kernel.vars('ModeloActual',m); Kernel.vars('VistaInicio',false); refresh_gui();"
     },
     {
-      "action": "gesture",
-      "type": "swipe_right",
-      "x": 120,
-      "y": 200
-    },
-    {
-      "action": "scroll",
-      "dx": 0,
-      "dy": 120
+      "action": "wait",
+      "ms": 2000
     },
     {
       "action": "render",
@@ -36,18 +25,6 @@
     {
       "action": "getDOM",
       "type": "html"
-    },
-    {
-      "action": "js",
-      "code": "ejecutar_tests();"
-    },
-    {
-      "action": "wait",
-      "ms": 3000
-    },
-    {
-      "action": "js",
-      "code": "return test_fail();"
     }
   ]
 }

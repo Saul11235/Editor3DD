@@ -36,6 +36,22 @@ function toggleMenu() {
   }
 }
 
+// Cierra todos los dropdowns del navbar al hacer click fuera de ellos.
+if (typeof window !== "undefined" && !window.__navbarDropdownCloseBound) {
+  window.__navbarDropdownCloseBound = true;
+  document.addEventListener("click", function (ev) {
+    var target = ev && ev.target;
+    var dentroDropdown = false;
+    if (target && typeof target.closest === "function") {
+      if (target.closest(".navbar-item.has-dropdown")) dentroDropdown = true;
+    }
+    if (!dentroDropdown) {
+      var abiertos = document.querySelectorAll(".navbar-item.has-dropdown.is-active");
+      abiertos.forEach(function (el) { el.classList.remove("is-active"); });
+    }
+  });
+}
+
 function Navbar() {
 
   var rtl = false;

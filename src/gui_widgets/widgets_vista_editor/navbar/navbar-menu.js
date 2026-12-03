@@ -29,6 +29,12 @@ function NavbarMenu(tituloMenu, items) {
         } else if (comando && typeof kernel === "function") {
           kernel(comando);
         }
+        // Cerrar el dropdown actual tras elegir una opcion.
+        var parent = (e && e.currentTarget) ? e.currentTarget.parentElement : null;
+        var dropdownParent = parent ? parent.parentElement : null;
+        if (dropdownParent && typeof dropdownParent.classList !== "undefined") {
+          dropdownParent.classList.remove("is-active");
+        }
         if (typeof window !== "undefined" && window.innerWidth < 1024 && typeof window.cerrarMenuNavbar === "function") {
           window.cerrarMenuNavbar();
         }
@@ -44,7 +50,17 @@ function NavbarMenu(tituloMenu, items) {
         if (e && typeof e.preventDefault === "function") e.preventDefault();
         var parent = (e && e.currentTarget) ? e.currentTarget.parentElement : null;
         if (parent && typeof parent.classList !== "undefined") {
-          parent.classList.toggle("is-active");
+          var wasActive = parent.classList.contains("is-active");
+          // Cerrar todos los demas dropdowns antes de abrir este.
+          if (typeof document !== "undefined") {
+            var otros = document.querySelectorAll(".navbar-item.has-dropdown.is-active");
+            otros.forEach(function (el) { if (el !== parent) el.classList.remove("is-active"); });
+          }
+          if (wasActive) {
+            parent.classList.remove("is-active");
+          } else {
+            parent.classList.add("is-active");
+          }
         }
       }
     }, label),
