@@ -1,0 +1,19 @@
+{
+  "name": "Editor3DD",
+  "short_name": "Editor3DD",
+  "description": "Editor 3D web con kernel de variables/comandos, interfaz React y soporte multilingue.",
+  "start_url": "/Editor3DD.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111827",
+  "theme_color": "#1e1e2e",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "recursos/svg/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

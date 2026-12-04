@@ -35,7 +35,7 @@ function Canvas3D(container, opciones) {
   this.widgetsOcultos = false;
   this._chromeWidgets = [];
   this.barraTextoVisible = true;
-  this.barraTextoMensaje = "";
+  this.barraTextoMensaje = "hola mundo";
   this.barraTextoColor = "";
   this.barraTextoTemporalTimer = null;
 
@@ -209,32 +209,51 @@ Canvas3D.prototype._bindEventos = function () {
 
   this.canvas.addEventListener("touchstart", function (e) {
     e.preventDefault();
-    if (self.bloqueado) return;
+    var tp0, tp1;
     if (e.touches.length === 1) {
-      self.ultimoMouse = touchPos(e.touches[0]);
+      tp0 = touchPos(e.touches[0]);
+      self.ultimoMouse = tp0;
       self.canvas.focus();
-      if (self.modoPan) {
+      if (self.bloqueado) {
         self.paneando = true;
+        self.rotando = false;
+      } else if (self.modoPan) {
+        self.paneando = true;
+        self.rotando = false;
       } else {
         self.rotando = true;
+        self.paneando = false;
       }
     } else if (e.touches.length === 2) {
+      tp0 = touchPos(e.touches[0]);
+      tp1 = touchPos(e.touches[1]);
       self.rotando = false;
       self.paneando = false;
       self.ultimoMouse = null;
-      self._pinch = { distancia: distanciaTouch(e.touches[0], e.touches[1]), zoom: self.zoom };
+      var mid = { x: (tp0.x + tp1.x) / 2, y: (tp0.y + tp1.y) / 2 };
+      var ang = Math.atan2(tp1.y - tp0.y, tp1.x - tp0.x);
+      self._pinch = {
+        distancia: distanciaTouch(e.touches[0], e.touches[1]),
+        zoom: self.zoom,
+        midX: mid.x,
+        midY: mid.y,
+        angulo: ang,
+        roll: self.roll,
+        twistPermitido: !self.bloqueado
+      };
     }
   }, { passive: false });
 
   this.canvas.addEventListener("touchmove", function (e) {
     e.preventDefault();
-    if (self.bloqueado) return;
     if (e.touches.length === 1 && self.ultimoMouse) {
       var p = touchPos(e.touches[0]);
       var dx = p.x - self.ultimoMouse.x;
       var dy = p.y - self.ultimoMouse.y;
       self.ultimoMouse = p;
-      if (self.rotando) {
+      if (self.bloqueado) {
+        if (self.paneando) self.panear(dx, dy);
+      } else if (self.rotando) {
         self.theta += dx * 0.01;
         self.phi += dy * 0.01;
         if (self.phi < 0.1) self.phi = 0.1;
@@ -245,12 +264,36 @@ Canvas3D.prototype._bindEventos = function () {
         self.panear(dx, dy);
       }
     } else if (e.touches.length === 2 && self._pinch) {
+      var t0 = touchPos(e.touches[0]);
+      var t1 = touchPos(e.touches[1]);
+      var newMid = { x: (t0.x + t1.x) / 2, y: (t0.y + t1.y) / 2 };
+      // Pan por desplazamiento del punto medio
+      var pdx = newMid.x - self._pinch.midX;
+      var pdy = newMid.y - self._pinch.midY;
+      self._pinch.midX = newMid.x;
+      self._pinch.midY = newMid.y;
+      self.panear(pdx, pdy);
+      // Pinch zoom
       var d = distanciaTouch(e.touches[0], e.touches[1]);
       if (self._pinch.distancia > 0) {
         var escala = d / self._pinch.distancia;
         self.zoom = Math.max(0.1, self._pinch.zoom * escala);
-        self.renderizar();
+        self._pinch.zoom = self.zoom;
+        self._pinch.distancia = d;
       }
+      // Twist (rotacion en el sentido del vector de vista) -> roll
+      if (self._pinch.twistPermitido) {
+        var newAng = Math.atan2(t1.y - t0.y, t1.x - t0.x);
+        var dang = newAng - self._pinch.angulo;
+        // normalizar a [-pi, pi]
+        if (dang > Math.PI) dang -= 2*Math.PI;
+        if (dang < -Math.PI) dang += 2*Math.PI;
+        self._pinch.angulo = newAng;
+        self.roll = self._pinch.roll + dang;
+        self._pinch.roll = self.roll;
+        self._actualizarCamara();
+      }
+      self.renderizar();
     }
   }, { passive: false });
 
@@ -407,8 +450,7 @@ Canvas3D.prototype.establecerCamaraPlano = function (normal, centro) {
   var h = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
   this.phi = Math.acos(Math.max(-1, Math.min(1, dz / h)));
   this.vista = "ortogonal";
-  this.roll = 0;
-  this._actualizarRoll();
+  this.roll = 0;  // Sin roll: vista perpendicular al plano, sin inclinacion.
   this._actualizarCamara();
   this.renderizar();
 };
@@ -766,7 +808,16 @@ Canvas3D.prototype._crearBarraTexto = function () {
   }
   this.barraTexto = bar;
   if (this._chromeWidgets) this._chromeWidgets.push(bar);
+  this._actualizarEspacioBarra();
   return bar;
+};
+
+Canvas3D.prototype._actualizarEspacioBarra = function () {
+  var alto = this.barraTextoVisible ? 24 : 4;
+  var cont = this.widgetContainers && this.widgetContainers.bottomRight;
+  if (cont) cont.style.bottom = alto + "px";
+  var contBL = this.widgetContainers && this.widgetContainers.bottomLeft;
+  if (contBL) contBL.style.bottom = alto + "px";
 };
 
 Canvas3D.prototype.establecerBarraTexto = function (mensaje, color) {
@@ -782,6 +833,7 @@ Canvas3D.prototype.establecerBarraTexto = function (mensaje, color) {
 Canvas3D.prototype.mostrarBarraTexto = function (visible) {
   this.barraTextoVisible = (visible !== false);
   if (this.barraTexto) this.barraTexto.style.display = this.barraTextoVisible ? "block" : "none";
+  this._actualizarEspacioBarra();
   return this.barraTextoVisible;
 };
 
@@ -1004,6 +1056,7 @@ Canvas3D.prototype.renderizar = function () {
   // Widgets 3D (coordenadas / gizmo) que dependen de la orientacion de la camara
   if (typeof this._coordWidgetUpdate === "function") this._coordWidgetUpdate();
   if (typeof this._gizmoWidgetUpdate === "function") this._gizmoWidgetUpdate();
+  if (typeof this._planoCorteStrUpdate === "function") this._planoCorteStrUpdate();
 
   // Animacion
   if (this.animacion && this.animacion.activo) {

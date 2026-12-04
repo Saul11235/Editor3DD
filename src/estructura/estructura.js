@@ -940,6 +940,42 @@ function planos_perpendiculares(modelo, eje) {
   return planes;
 }
 
+function plano_corte_str(plano) {
+  if (!plano || !Array.isArray(plano) || plano.length < 4) return "";
+  var A = plano[0], B = plano[1], C = plano[2], D = plano[3];
+  // Redondear para evitar ruido flotante
+  function rnd(v) { return Math.round(v * 1e6) / 1e6; }
+  A = rnd(A); B = rnd(B); C = rnd(C); D = rnd(D);
+  var eps = 1e-9;
+  var terms = [];
+  var vars = ["x", "y", "z"];
+  var coeffs = [A, B, C];
+  for (var i = 0; i < 3; i++) {
+    var c = coeffs[i];
+    if (Math.abs(c) < eps) continue;
+    var sign = c < 0 ? "-" : "+";
+    var absC = Math.abs(c);
+    var coefStr = (Math.abs(absC - 1) < eps) ? "" : String(absC);
+    terms.push({ sign: sign, coef: coefStr, var: vars[i] });
+  }
+  if (terms.length === 0) return "";
+  // Construir lado izquierdo
+  var left = "";
+  terms.forEach(function (t, idx) {
+    if (idx === 0) {
+      left += (t.sign === "-" ? "-" : "") + t.coef + t.var;
+    } else {
+      left += " " + t.sign + " " + t.coef + t.var;
+    }
+  });
+  var rhs = rnd(-D);
+  // Formato normal: si solo un termino, "x=8"
+  if (terms.length === 1) {
+    return left + "=" + rhs;
+  }
+  return left + "=" + rhs;
+}
+
 if (typeof window !== "undefined") {
   window.plano_corte = plano_corte;
   window.plano_corte_arriba = plano_corte_arriba;
@@ -947,6 +983,8 @@ if (typeof window !== "undefined") {
   window.plano_corte_inicial = plano_corte_inicial;
   window.get_puntos_corte = get_puntos_corte;
   window.planos_perpendiculares = planos_perpendiculares;
+  window.plano_corte_str = plano_corte_str;
+  window["plano-corte-str"] = plano_corte_str;
   window["plano-corte"] = plano_corte;
   window["plano-corte-arriba"] = plano_corte_arriba;
   window["plano-corte-abajo"] = plano_corte_abajo;
@@ -1102,6 +1140,7 @@ if (typeof window !== "undefined") {
     plano_corte: plano_corte,
     plano_corte_arriba: plano_corte_arriba,
     plano_corte_abajo: plano_corte_abajo,
+    plano_corte_str: plano_corte_str,
     get_puntos_corte: get_puntos_corte,
     planos_perpendiculares: planos_perpendiculares,
   };

@@ -105,3 +105,21 @@ body.h-100 {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* Responsive: widgets mas pequenos en pantallas chicas */
+@media screen and (max-width: 768px) {
+  .canvas3d-widget-button {
+    padding: 0.2rem 0.35rem !important;
+    font-size: 0.7rem !important;
+  }
+  .canvas3d-widget-stack {
+    gap: 0.15rem !important;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .canvas3d-widget-button {
+    padding: 0.15rem 0.3rem !important;
+    font-size: 0.65rem !important;
+  }
+}

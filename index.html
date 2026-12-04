@@ -6,14 +6,19 @@
   <title>Editor3DD</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.0/css/bulma.min.css">
   <link rel="icon" type="image/svg+xml" href="recursos/svg/favicon.svg">
+  <script src="src/version/version.js"></script>
 </head>
 <body>
   <section class="hero is-link is-halft">
     <div class="hero-body">
       <div class="container has-text-centered">
         <img src="recursos/svg/logo.svg" alt="Editor3DD" width="240" height="240">
-        <h2 class="subtitle">Editor web 3D con kernel de variables/comandos, interfaz React y soporte multilingue.</h2>
-        <a class="button is-light is-large" href="Editor3DD.html">Abrir editor</a>
+        <h2 class="subtitle">Editor web 3D con kernel de variables/comandos, interfaz React y soporte multilingue. <span id="ver"></span></h2>
+        <div class="buttons is-centered">
+          <a class="button is-light is-large" href="Editor3DD.html">Ejecutar online</a>
+          <button class="button is-info is-large" id="btn-install" style="display:none;">Instalar en este equipo</button>
+          <a class="button is-primary is-large" href="Editor3DD.html" download="Editor3DD.html">Descargar portable</a>
+        </div>
       </div>
     </div>
   </section>
@@ -41,5 +46,40 @@
       </div>
     </div>
   </section>
+  <script>
+    // Renderizar version desde src/version/version.js
+    (function () {
+      var el = document.getElementById("ver");
+      if (el && typeof version === "string") el.textContent = "ver. " + version;
+    })();
+  </script>
+  <script>
+    // Manejo de instalacion PWA
+    let deferredPrompt = null;
+    const btnInstall = document.getElementById("btn-install");
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (btnInstall) btnInstall.style.display = "";
+    });
+    if (btnInstall) {
+      btnInstall.addEventListener("click", function () {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then(function (choice) {
+            if (choice.outcome === "accepted") {
+              console.log("PWA instalada");
+            }
+            deferredPrompt = null;
+            btnInstall.style.display = "none";
+          });
+        }
+      });
+    }
+    window.addEventListener("appinstalled", function () {
+      if (btnInstall) btnInstall.style.display = "none";
+      deferredPrompt = null;
+    });
+  </script>
 </body>
 </html>
