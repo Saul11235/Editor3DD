@@ -6,6 +6,9 @@
   <title>Editor3DD</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.0/css/bulma.min.css">
   <link rel="icon" type="image/svg+xml" href="recursos/svg/favicon.svg">
+  <link rel="manifest" href="pwa/manifest.json">
+  <meta name="theme-color" content="#1e1e2e">
+  <link rel="apple-touch-icon" href="recursos/icons/icon-192.png">
   <script src="src/version/version.js"></script>
 </head>
 <body>
@@ -80,6 +83,17 @@
       if (btnInstall) btnInstall.style.display = "none";
       deferredPrompt = null;
     });
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").then(function (reg) {
+          console.log("Service Worker registrado:", reg.scope);
+        }).catch(function (err) {
+          console.warn("Service Worker no registrado:", err);
+        });
+      });
+    }
   </script>
 </body>
 </html>

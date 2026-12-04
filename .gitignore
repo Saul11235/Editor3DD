@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 *.swp
 *.png
+!recursos/icons/*.png
 test_DOM/renders/
 test_DOM/logs.json
 Editor3DD_dev.html
