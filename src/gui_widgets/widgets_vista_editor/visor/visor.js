@@ -182,10 +182,8 @@ function Visor() {
         canvas.establecerBarraTexto("P1 " + fmt(planoInfo.p1) + "  P2 " + fmt(planoInfo.p2) + "  P3 " + fmt(planoInfo.p3) + "  P4 " + fmt(planoInfo.p4));
       }
 
-      // Bloquear rotacion y paneo en el panel izquierdo
+      // Bloquear rotacion en el panel izquierdo; el paneo se mantiene habilitado.
       canvas.rotando = false;
-      canvas.paneando = false;
-      canvas.modoPan = false;
 
       var nodeMap = {};
       modelo.nodos.forEach(function (n) { nodeMap[n.id] = n; });
@@ -412,14 +410,53 @@ function Visor() {
     });
   }
 
+  function _camL(c, x, y, z) {
+    var th = c.theta + (c.volteo ? Math.PI : 0);
+    var ph = c.phi + (c.volteo ? Math.PI : 0);
+    var cosT = Math.cos(th), sinT = Math.sin(th);
+    var cosP = Math.cos(ph), sinP = Math.sin(ph);
+    var x1 = x * cosT + y * sinT;
+    var y1 = -x * sinT + y * cosT;
+    var z1 = z;
+    var x2 = x1 * cosP - z1 * sinP;
+    var y2 = y1;
+    var z2 = x1 * sinP + z1 * cosP;
+    var cr = Math.cos(c.roll), sr = Math.sin(c.roll);
+    var rx = x2 * cr - y2 * sr;
+    var ry = x2 * sr + y2 * cr;
+    var rz = z2;
+    if (c._flipHorizontal) rx = -rx;
+    if (c._flipVertical) ry = -ry;
+    return { x: rx, y: ry, z: rz };
+  }
+  function _camLInv(c, X, Y, Z) {
+    var rx = c._flipHorizontal ? -X : X;
+    var ry = c._flipVertical ? -Y : Y;
+    var rz = Z;
+    var cr = Math.cos(c.roll), sr = Math.sin(c.roll);
+    var x2 = rx * cr + ry * sr;
+    var y2 = -rx * sr + ry * cr;
+    var z2 = rz;
+    var th = c.theta + (c.volteo ? Math.PI : 0);
+    var ph = c.phi + (c.volteo ? Math.PI : 0);
+    var cosT = Math.cos(th), sinT = Math.sin(th);
+    var cosP = Math.cos(ph), sinP = Math.sin(ph);
+    var x1 = x2 * cosP + z2 * sinP;
+    var y1 = y2;
+    var z1 = -x2 * sinP + z2 * cosP;
+    var x = x1 * cosT - y1 * sinT;
+    var y = x1 * sinT + y1 * cosT;
+    var z = z1;
+    return { x: x, y: y, z: z };
+  }
   function actualizarViewportPlano(canvas) {
     if (!canvas) return;
+    if (!canvas._esPanel2D) return;
     var plano = getVar("plano-corte", [0, 0, 1, 0]);
     if (!plano || plano.length < 4) return;
     var info = null;
     try { info = calcularPuntosPlano(); } catch (e) { info = null; }
-    if (!info || !info.normal || !info.u || !info.v) return;
-    var n = info.normal, u = info.u, v = info.v;
+    if (!info || !info.normal || !info.pc) return;
     var pc = info.pc;
     var w = (typeof canvas._renderW === "number" && canvas._renderW > 0) ? canvas._renderW : (canvas.canvas ? canvas.canvas.width : 320);
     var h = (typeof canvas._renderH === "number" && canvas._renderH > 0) ? canvas._renderH : (canvas.canvas ? canvas.canvas.height : 240);
@@ -431,20 +468,19 @@ function Visor() {
     var cy = (typeof canvas._renderCy === "number") ? canvas._renderCy : 0;
     var factor = scale * zoom;
     if (!isFinite(factor) || factor === 0) factor = 1;
-    // Verificar perpendicularidad de u y v.
-    var dot = u.x*v.x + u.y*v.y + u.z*v.z;
-    if (Math.abs(dot) > 1e-6) return;
-    // Esquinas de la pantalla en espacio de proyeccion.
+    // Profundidad del plano en coordenadas de camara (constante para todo el plano).
+    var D = _camL(canvas, pc.x, pc.y, pc.z).z;
+    // Esquinas de la pantalla -> puntos 3D exactos sobre el plano.
     var corners = [[0, 0], [w, 0], [w, h], [0, h]];
     var pts = corners.map(function (sc) {
-      var qx = (sc[0] - w/2 - panX) / factor + cx;
-      var qy = cy - (sc[1] - h/2 - panY) / factor;
-      return { x: pc.x + qx*u.x + qy*v.x, y: pc.y + qx*u.y + qy*v.y, z: pc.z + qx*u.z + qy*v.z };
+      var X = cx + (sc[0] - w/2 - panX) / factor;
+      var Y = cy - (sc[1] - h/2 - panY) / factor;
+      return _camLInv(canvas, X, Y, D);
     });
     var p1 = pts[0], p2 = pts[1], p3 = pts[2], p4 = pts[3];
     setVar("P1", p1); setVar("P2", p2); setVar("P3", p3); setVar("P4", p4);
     setVar("PC", pc);
-    if (typeof console !== "undefined") console.log("AVP updated P1", p1);
+
     // Barra de texto.
     if (typeof canvas.establecerBarraTexto === "function") {
       function fmt(pt) { return "(" + (pt.x||0).toFixed(1) + "," + (pt.y||0).toFixed(1) + "," + (pt.z||0).toFixed(1) + ")"; }
@@ -541,6 +577,7 @@ function Visor() {
     }
     // Widget 2D exclusivo del panel izquierdo (v2).
     if (key === "v2") {
+      canvas._esPanel2D = true;
       canvas._sistemaCoordenadasActivo = true;
       if (typeof setupPanelIzq === "function") {
         setupPanelIzq(canvas, key);

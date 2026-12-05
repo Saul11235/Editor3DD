@@ -166,16 +166,18 @@ function Navbar() {
             React.createElement("button", {
               className: "button is-small",
               onClick: function () {
-                if (typeof modosCommand === "function") modosCommand();
-                else if (typeof ejecutar_comando === "function") ejecutar_comando("MODOS");
+                if (typeof ejecutar_comando === "function") ejecutar_comando("CASOS-CARGA");
+                else if (typeof casosCargaCommand === "function") casosCargaCommand();
+                if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
+                  Kernel.vars("Modo-actual", "Caso-actual");
+                }
               }
             }, (function () {
-              var actual = 1;
+              var caso = 1;
               if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
-                actual = Kernel.vars("Modo-actual");
+                caso = Kernel.vars("Caso-actual") || 1;
               }
-              if (actual === 1) return (typeof getStr === "function") ? getStr("Metodo-por-defecto") : "Método por defecto";
-              return (typeof getStr === "function") ? getStr("Carga") : "Carga / Casos de carga";
+              return "Caso " + caso;
             })()),
             React.createElement("span", {
               title: (function () {

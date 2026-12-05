@@ -153,7 +153,7 @@ Canvas3D.prototype._bindEventos = function () {
   }, { passive: false });
   this.canvas.addEventListener("mousedown", function (e) {
     // Determinar si este canvas es el panel izquierdo 2D (tiene actualizarViewportPlano).
-    var esPanel2D = !!(self._visorCtx && typeof self._visorCtx.actualizarViewportPlano === "function");
+    var esPanel2D = !!self._esPanel2D || !!self.bloqueado;
     // En el panel 2D, el click izquierdo siempre panea (nunca rota).
     if (esPanel2D && e.button === 0) {
       self.canvas.focus();
@@ -210,7 +210,7 @@ Canvas3D.prototype._bindEventos = function () {
       _touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, pan: self.paneando };
       self.ultimoMouse = { x: e.touches[0].offsetX || e.touches[0].clientX, y: e.touches[0].offsetY || e.touches[0].clientY };
       if (self.bloqueado) {
-        var esPanel2D = !!(self._visorCtx && typeof self._visorCtx.actualizarViewportPlano === "function");
+        var esPanel2D = !!self._esPanel2D || !!self.bloqueado;
         if (esPanel2D) self.paneando = true; else self.rotando = false;
       } else {
         self.paneando = true;
@@ -831,6 +831,10 @@ Canvas3D.prototype.resetearVista = function () {
   this.panX = 0;
   this.panY = 0;
   this.renderizar();
+  if (this._visorCtx && typeof this._visorCtx.actualizarViewportPlano === "function") {
+    try { this._visorCtx.actualizarViewportPlano(this); } catch (e) {}
+    try { if (typeof this._visorCtx.redibujarVisor === "function") this._visorCtx.redibujarVisor(); } catch (e) {}
+  }
   return true;
 };
 
@@ -924,16 +928,19 @@ Canvas3D.prototype.redimensionar = function () {
   if (w < 50) w = this.ancho || 320;
   if (h < 50) h = this.alto || 240;
   if (w === this.canvas.width && h === this.canvas.height) return;
-  this.ancho = w;
-  this.alto = h;
-  this.canvas.width = w;
-  this.canvas.height = h;
-  if (this.wrapper) {
-    this.wrapper.style.width = w + "px";
-    this.wrapper.style.height = h + "px";
-  }
-  this.renderizar();
-};
+    this.ancho = w;
+    this.alto = h;
+    this.canvas.width = w;
+    this.canvas.height = h;
+    if (this.wrapper) {
+      this.wrapper.style.width = w + "px";
+      this.wrapper.style.height = h + "px";
+    }
+    this.renderizar();
+    if (this._visorCtx && typeof this._visorCtx.actualizarViewportPlano === "function") {
+      try { this._visorCtx.actualizarViewportPlano(this); } catch (e) {}
+    }
+  };
 
 Canvas3D.prototype._bindRedimension = function () {
   var self = this;

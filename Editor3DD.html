@@ -1265,7 +1265,7 @@ Canvas3D.prototype._bindEventos = function () {
   }, { passive: false });
   this.canvas.addEventListener("mousedown", function (e) {
     // Determinar si este canvas es el panel izquierdo 2D (tiene actualizarViewportPlano).
-    var esPanel2D = !!(self._visorCtx && typeof self._visorCtx.actualizarViewportPlano === "function");
+    var esPanel2D = !!self._esPanel2D || !!self.bloqueado;
     // En el panel 2D, el click izquierdo siempre panea (nunca rota).
     if (esPanel2D && e.button === 0) {
       self.canvas.focus();
@@ -1322,7 +1322,7 @@ Canvas3D.prototype._bindEventos = function () {
       _touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, pan: self.paneando };
       self.ultimoMouse = { x: e.touches[0].offsetX || e.touches[0].clientX, y: e.touches[0].offsetY || e.touches[0].clientY };
       if (self.bloqueado) {
-        var esPanel2D = !!(self._visorCtx && typeof self._visorCtx.actualizarViewportPlano === "function");
+        var esPanel2D = !!self._esPanel2D || !!self.bloqueado;
         if (esPanel2D) self.paneando = true; else self.rotando = false;
       } else {
         self.paneando = true;
@@ -1943,6 +1943,10 @@ Canvas3D.prototype.resetearVista = function () {
   this.panX = 0;
   this.panY = 0;
   this.renderizar();
+  if (this._visorCtx && typeof this._visorCtx.actualizarViewportPlano === "function") {
+    try { this._visorCtx.actualizarViewportPlano(this); } catch (e) {}
+    try { if (typeof this._visorCtx.redibujarVisor === "function") this._visorCtx.redibujarVisor(); } catch (e) {}
+  }
   return true;
 };
 
@@ -2036,16 +2040,19 @@ Canvas3D.prototype.redimensionar = function () {
   if (w < 50) w = this.ancho || 320;
   if (h < 50) h = this.alto || 240;
   if (w === this.canvas.width && h === this.canvas.height) return;
-  this.ancho = w;
-  this.alto = h;
-  this.canvas.width = w;
-  this.canvas.height = h;
-  if (this.wrapper) {
-    this.wrapper.style.width = w + "px";
-    this.wrapper.style.height = h + "px";
-  }
-  this.renderizar();
-};
+    this.ancho = w;
+    this.alto = h;
+    this.canvas.width = w;
+    this.canvas.height = h;
+    if (this.wrapper) {
+      this.wrapper.style.width = w + "px";
+      this.wrapper.style.height = h + "px";
+    }
+    this.renderizar();
+    if (this._visorCtx && typeof this._visorCtx.actualizarViewportPlano === "function") {
+      try { this._visorCtx.actualizarViewportPlano(this); } catch (e) {}
+    }
+  };
 
 Canvas3D.prototype._bindRedimension = function () {
   var self = this;
@@ -5153,6 +5160,7 @@ function add_vars() {
   nueva_var("plano-viewport-offset", { du: 0, dv: 0 });
   nueva_var("Modo-edicion", false);
   nueva_var("Modo-actual", 1);
+  nueva_var("Caso-actual", 1);
   nueva_var("visor-2d-panel", 0.5);
 
   return true;
@@ -6518,16 +6526,18 @@ function Navbar() {
             React.createElement("button", {
               className: "button is-small",
               onClick: function () {
-                if (typeof modosCommand === "function") modosCommand();
-                else if (typeof ejecutar_comando === "function") ejecutar_comando("MODOS");
+                if (typeof ejecutar_comando === "function") ejecutar_comando("CASOS-CARGA");
+                else if (typeof casosCargaCommand === "function") casosCargaCommand();
+                if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
+                  Kernel.vars("Modo-actual", "Caso-actual");
+                }
               }
             }, (function () {
-              var actual = 1;
+              var caso = 1;
               if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
-                actual = Kernel.vars("Modo-actual");
+                caso = Kernel.vars("Caso-actual") || 1;
               }
-              if (actual === 1) return (typeof getStr === "function") ? getStr("Metodo-por-defecto") : "Método por defecto";
-              return (typeof getStr === "function") ? getStr("Carga") : "Carga / Casos de carga";
+              return "Caso " + caso;
             })()),
             React.createElement("span", {
               title: (function () {
@@ -6956,10 +6966,8 @@ function Visor() {
         canvas.establecerBarraTexto("P1 " + fmt(planoInfo.p1) + "  P2 " + fmt(planoInfo.p2) + "  P3 " + fmt(planoInfo.p3) + "  P4 " + fmt(planoInfo.p4));
       }
 
-      // Bloquear rotacion y paneo en el panel izquierdo
+      // Bloquear rotacion en el panel izquierdo; el paneo se mantiene habilitado.
       canvas.rotando = false;
-      canvas.paneando = false;
-      canvas.modoPan = false;
 
       var nodeMap = {};
       modelo.nodos.forEach(function (n) { nodeMap[n.id] = n; });
@@ -7186,14 +7194,53 @@ function Visor() {
     });
   }
 
+  function _camL(c, x, y, z) {
+    var th = c.theta + (c.volteo ? Math.PI : 0);
+    var ph = c.phi + (c.volteo ? Math.PI : 0);
+    var cosT = Math.cos(th), sinT = Math.sin(th);
+    var cosP = Math.cos(ph), sinP = Math.sin(ph);
+    var x1 = x * cosT + y * sinT;
+    var y1 = -x * sinT + y * cosT;
+    var z1 = z;
+    var x2 = x1 * cosP - z1 * sinP;
+    var y2 = y1;
+    var z2 = x1 * sinP + z1 * cosP;
+    var cr = Math.cos(c.roll), sr = Math.sin(c.roll);
+    var rx = x2 * cr - y2 * sr;
+    var ry = x2 * sr + y2 * cr;
+    var rz = z2;
+    if (c._flipHorizontal) rx = -rx;
+    if (c._flipVertical) ry = -ry;
+    return { x: rx, y: ry, z: rz };
+  }
+  function _camLInv(c, X, Y, Z) {
+    var rx = c._flipHorizontal ? -X : X;
+    var ry = c._flipVertical ? -Y : Y;
+    var rz = Z;
+    var cr = Math.cos(c.roll), sr = Math.sin(c.roll);
+    var x2 = rx * cr + ry * sr;
+    var y2 = -rx * sr + ry * cr;
+    var z2 = rz;
+    var th = c.theta + (c.volteo ? Math.PI : 0);
+    var ph = c.phi + (c.volteo ? Math.PI : 0);
+    var cosT = Math.cos(th), sinT = Math.sin(th);
+    var cosP = Math.cos(ph), sinP = Math.sin(ph);
+    var x1 = x2 * cosP + z2 * sinP;
+    var y1 = y2;
+    var z1 = -x2 * sinP + z2 * cosP;
+    var x = x1 * cosT - y1 * sinT;
+    var y = x1 * sinT + y1 * cosT;
+    var z = z1;
+    return { x: x, y: y, z: z };
+  }
   function actualizarViewportPlano(canvas) {
     if (!canvas) return;
+    if (!canvas._esPanel2D) return;
     var plano = getVar("plano-corte", [0, 0, 1, 0]);
     if (!plano || plano.length < 4) return;
     var info = null;
     try { info = calcularPuntosPlano(); } catch (e) { info = null; }
-    if (!info || !info.normal || !info.u || !info.v) return;
-    var n = info.normal, u = info.u, v = info.v;
+    if (!info || !info.normal || !info.pc) return;
     var pc = info.pc;
     var w = (typeof canvas._renderW === "number" && canvas._renderW > 0) ? canvas._renderW : (canvas.canvas ? canvas.canvas.width : 320);
     var h = (typeof canvas._renderH === "number" && canvas._renderH > 0) ? canvas._renderH : (canvas.canvas ? canvas.canvas.height : 240);
@@ -7205,20 +7252,19 @@ function Visor() {
     var cy = (typeof canvas._renderCy === "number") ? canvas._renderCy : 0;
     var factor = scale * zoom;
     if (!isFinite(factor) || factor === 0) factor = 1;
-    // Verificar perpendicularidad de u y v.
-    var dot = u.x*v.x + u.y*v.y + u.z*v.z;
-    if (Math.abs(dot) > 1e-6) return;
-    // Esquinas de la pantalla en espacio de proyeccion.
+    // Profundidad del plano en coordenadas de camara (constante para todo el plano).
+    var D = _camL(canvas, pc.x, pc.y, pc.z).z;
+    // Esquinas de la pantalla -> puntos 3D exactos sobre el plano.
     var corners = [[0, 0], [w, 0], [w, h], [0, h]];
     var pts = corners.map(function (sc) {
-      var qx = (sc[0] - w/2 - panX) / factor + cx;
-      var qy = cy - (sc[1] - h/2 - panY) / factor;
-      return { x: pc.x + qx*u.x + qy*v.x, y: pc.y + qx*u.y + qy*v.y, z: pc.z + qx*u.z + qy*v.z };
+      var X = cx + (sc[0] - w/2 - panX) / factor;
+      var Y = cy - (sc[1] - h/2 - panY) / factor;
+      return _camLInv(canvas, X, Y, D);
     });
     var p1 = pts[0], p2 = pts[1], p3 = pts[2], p4 = pts[3];
     setVar("P1", p1); setVar("P2", p2); setVar("P3", p3); setVar("P4", p4);
     setVar("PC", pc);
-    if (typeof console !== "undefined") console.log("AVP updated P1", p1);
+
     // Barra de texto.
     if (typeof canvas.establecerBarraTexto === "function") {
       function fmt(pt) { return "(" + (pt.x||0).toFixed(1) + "," + (pt.y||0).toFixed(1) + "," + (pt.z||0).toFixed(1) + ")"; }
@@ -7315,6 +7361,7 @@ function Visor() {
     }
     // Widget 2D exclusivo del panel izquierdo (v2).
     if (key === "v2") {
+      canvas._esPanel2D = true;
       canvas._sistemaCoordenadasActivo = true;
       if (typeof setupPanelIzq === "function") {
         setupPanelIzq(canvas, key);
