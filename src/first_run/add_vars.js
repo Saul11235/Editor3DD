@@ -30,6 +30,7 @@ function add_vars() {
   nueva_var("P3", null);
   nueva_var("P4", null);
   nueva_var("PC", null);
+  nueva_var("plano-viewport-offset", { du: 0, dv: 0 });
   nueva_var("Modo-edicion", false);
   nueva_var("Modo-actual", 1);
   nueva_var("visor-2d-panel", 0.5);

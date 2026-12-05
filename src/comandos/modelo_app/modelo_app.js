@@ -157,19 +157,19 @@ function tituloModeloCommand() {
     var val = st[0];
     var setVal = st[1];
     function guardar() {
-      m.titulo = val;
+      m.titulo = String(val || "").replace(/[\r\n]+/g, " ");
       marcarArchivoModificado();
       if (typeof actualizarTituloPagina === "function") actualizarTituloPagina();
       cerrar();
     }
     return React.createElement("div", null,
       React.createElement("label", { className: "label" }, (typeof getStr === "function") ? getStr("Ingrese-nombre-modelo") : "Ingrese el nombre del modelo"),
-      React.createElement("input", {
-        className: "input",
-        type: "text",
+      React.createElement("textarea", {
+        className: "textarea",
+        rows: 4,
+        style: { width: "100%", minWidth: "100%", resize: "none", overflowX: "hidden", overflowY: "auto" },
         value: val,
-        onChange: function (e) { setVal(e.target.value); },
-        onKeyDown: function (e) { if (e.key === "Enter") guardar(); }
+        onChange: function (e) { setVal(e.target.value); }
       }),
       React.createElement("div", { className: "buttons mt-3", style: { display: "flex", width: "100%" } },
         React.createElement("button", { className: "button is-primary", style: { flex: 1 }, onClick: guardar }, (typeof getStr === "function") ? getStr("Aceptar") : "Aceptar"),
@@ -566,6 +566,17 @@ function coloresCommand() {
   return true;
 }
 
+function corte2DCommand() {
+  var plano = (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") ? Kernel.vars("plano-corte") : null;
+  var eq = (typeof plano_corte_str === "function") ? plano_corte_str(plano) : "";
+  var cuerpo = React.createElement("div", null,
+    React.createElement("p", null, "Plano de corte: " + (eq || "(sin plano)")),
+    React.createElement("p", null, "Vista 2D del corte (solo panel derecho).")
+  );
+  ventanaModelo((typeof getStr === "function") ? getStr("corte-2d") : "Corte 2D", cuerpo);
+  return true;
+}
+
 function nuevoModeloCommandAlias() { return nuevoModeloCommand(); }
 
 function abrirModeloEmbebido(nombre) {
@@ -812,6 +823,7 @@ function registrarModeloAppCommands() {
     ["ARCHIVOS-SALIDA", archivosSalidaCommand, "Muestra los archivos de salida."],
     ["CAPAS", capasCommand, "Muestra capas."],
     ["COLORES", coloresCommand, "Muestra colores."],
+    ["CORTE-2D", corte2DCommand, "Muestra corte 2D."],
   ];
   lista.forEach(function (item) {
     Kernel.register(item[0], item[1], item[2]);

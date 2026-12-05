@@ -28,13 +28,17 @@ function crearWidgetCoordenadas(canvas, canvasKey) {
     var c = (typeof window !== "undefined" && window.__visorCanvases && window.__visorCanvases[key]) ? window.__visorCanvases[key] : canvas;
     if (!c || !c._proyectar) return;
     cont.style.display = (c.widgetsOcultos) ? "none" : (c._sistemaCoordenadasActivo ? "block" : "none");
-    if (typeof console !== "undefined") console.log("COORD key=" + key + " theta=" + c.theta + " phi=" + c.phi + " roll=" + c.roll);
+
     var t = (typeof c.theta === "number") ? c.theta : 0;
     var p = (typeof c.phi === "number") ? c.phi : 0.8;
     var r = (typeof c.roll === "number") ? c.roll : 0;
-    var cosT = Math.cos(t), sinT = Math.sin(t);
-    var cosP = Math.cos(p), sinP = Math.sin(p);
+    var _th = t + (c.volteo ? Math.PI : 0);
+    var _ph = p + (c.volteo ? Math.PI : 0);
+    var cosT = Math.cos(_th), sinT = Math.sin(_th);
+    var cosP = Math.cos(_ph), sinP = Math.sin(_ph);
     var cosR = Math.cos(r), sinR = Math.sin(r);
+    var flipH = !!c._flipHorizontal;
+    var flipV = !!c._flipVertical;
 
     function proyectar3D(x, y, z) {
       var x1 = x * cosT + y * sinT;
@@ -46,6 +50,8 @@ function crearWidgetCoordenadas(canvas, canvasKey) {
       // Aplicar roll.
       var rx = x2 * cosR - y2 * sinR;
       var ry = x2 * sinR + y2 * cosR;
+      if (flipH) rx = -rx;
+      if (flipV) ry = -ry;
       // Proyeccion ortografica: estable para cualquier orientacion (sin
       // division por perspectiva que pueda dispararse al infinito).
       return {

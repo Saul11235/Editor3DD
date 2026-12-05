@@ -32,7 +32,7 @@ function crearWidgetGizmo2D(canvas2) {
   rowTop.style.display = "flex";
   rowTop.style.gap = "0.2rem";
   rowTop.style.justifyContent = "center";
-  var btnUp = mkBtn("\u25b2", function () { canvas2.panear(0, -20); });
+  var btnUp = mkBtn("\u25b2", function () { canvas2.panearVista(0, -20); });
   rowTop.appendChild(btnUp);
   cont.appendChild(rowTop);
 
@@ -40,9 +40,9 @@ function crearWidgetGizmo2D(canvas2) {
   rowMid.style.display = "flex";
   rowMid.style.gap = "0.2rem";
   rowMid.style.justifyContent = "center";
-  var btnLeft = mkBtn("\u25c0", function () { canvas2.panear(-20, 0); });
+  var btnLeft = mkBtn("\u25c0", function () { canvas2.panearVista(-20, 0); });
   var btnFit = mkBtn("\u2302", function () { canvas2.resetearVista(); }, "2.6rem");
-  var btnRight = mkBtn("\u25b6", function () { canvas2.panear(20, 0); });
+  var btnRight = mkBtn("\u25b6", function () { canvas2.panearVista(20, 0); });
   rowMid.appendChild(btnLeft);
   rowMid.appendChild(btnFit);
   rowMid.appendChild(btnRight);
@@ -52,7 +52,7 @@ function crearWidgetGizmo2D(canvas2) {
   rowBot.style.display = "flex";
   rowBot.style.gap = "0.2rem";
   rowBot.style.justifyContent = "center";
-  var btnDown = mkBtn("\u25bc", function () { canvas2.panear(0, 20); });
+  var btnDown = mkBtn("\u25bc", function () { canvas2.panearVista(0, 20); });
   rowBot.appendChild(btnDown);
   cont.appendChild(rowBot);
 

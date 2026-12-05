@@ -139,7 +139,8 @@ function Navbar() {
          typeof NavbarMenu === "function"
            ? NavbarMenu("Ver", [
                ["capas", "CAPAS"],
-               ["colores", "COLORES"]
+               ["colores", "COLORES"],
+               ["corte-2d", "CORTE-2D"]
              ])
            : null,
          typeof NavbarMenu === "function"

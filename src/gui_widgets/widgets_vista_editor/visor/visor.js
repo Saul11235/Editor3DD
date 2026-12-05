@@ -82,11 +82,7 @@ function Visor() {
     var p2 = { x: centro.x + u.x * tam - v.x * tam, y: centro.y + u.y * tam - v.y * tam, z: centro.z + u.z * tam - v.z * tam };
     var p3 = { x: centro.x + u.x * tam + v.x * tam, y: centro.y + u.y * tam + v.y * tam, z: centro.z + u.z * tam + v.z * tam };
     var p4 = { x: centro.x - u.x * tam + v.x * tam, y: centro.y - u.y * tam + v.y * tam, z: centro.z - u.z * tam + v.z * tam };
-    setVar("P1", p1);
-    setVar("P2", p2);
-    setVar("P3", p3);
-    setVar("P4", p4);
-    setVar("PC", centro);
+    // P1-P4/PC se actualizan en actualizarViewportPlano (basado en viewport).
     return { p1: p1, p2: p2, p3: p3, p4: p4, pc: centro, normal: normal, u: u, v: v };
   }
 
@@ -165,7 +161,8 @@ function Visor() {
     canvas.limpiar();
 
     var esCorteIzquierdo = esPanelIzquierdo && planoActivo && esModoDividido();
-    canvas.bloqueado = esCorteIzquierdo;
+    // En 2D, el panel izquierdo queda bloqueado (sin rotacion libre).
+    canvas.bloqueado = esCorteIzquierdo || (esPanelIzquierdo && planoActivo && esModoDividido());
 
     var plano = getVar("plano-corte", [0, 0, 1, 0]);
     var planoInfo = null;
@@ -178,6 +175,12 @@ function Visor() {
     if (esPanelIzquierdo && planoActivo && esModoDividido() && planoInfo && modelo && modelo.nodos && modelo.nodos.length) {
       // PANEL IZQUIERDO: Vista 2D fija ortogonal al plano - solo elementos cortados, sin rotacion
       canvas.establecerCamaraPlano(planoInfo.normal, planoInfo.pc);
+
+      // Barra de texto: coordenadas de P1-P4.
+      if (typeof canvas.establecerBarraTexto === "function" && planoInfo.p1) {
+        function fmt(pt) { return "(" + (pt.x||0).toFixed(1) + "," + (pt.y||0).toFixed(1) + "," + (pt.z||0).toFixed(1) + ")"; }
+        canvas.establecerBarraTexto("P1 " + fmt(planoInfo.p1) + "  P2 " + fmt(planoInfo.p2) + "  P3 " + fmt(planoInfo.p3) + "  P4 " + fmt(planoInfo.p4));
+      }
 
       // Bloquear rotacion y paneo en el panel izquierdo
       canvas.rotando = false;
@@ -207,14 +210,19 @@ function Visor() {
         if (enPlano1 && !enPlano2) {
           // Nodo 1 esta en el plano, es un punto de corte
           pt2 = { x: a.x, y: a.y, z: a.z };
+          canvas.agregarTexto(a.x, a.y, a.z, "N" + a.id, 0, "#ffffff");
         } else if (enPlano2 && !enPlano1) {
           // Nodo 2 esta en el plano
           pt2 = { x: b.x, y: b.y, z: b.z };
+          canvas.agregarTexto(b.x, b.y, b.z, "N" + b.id, 0, "#ffffff");
         } else if (enPlano1 && enPlano2) {
           // Ambos nodos en el plano - el elemento entero esta en el plano
           canvas.agregarPunto(a.x, a.y, a.z, null, 4);
           canvas.agregarPunto(b.x, b.y, b.z, null, 4);
           canvas.agregarLinea(a, b, null);
+          canvas.agregarTexto(a.x, a.y, a.z, "N" + a.id, 0, "#ffffff");
+          canvas.agregarTexto(b.x, b.y, b.z, "N" + b.id, 0, "#ffffff");
+          canvas.agregarTexto((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, "E" + e.id, 0, "#ffffff");
           return;
         }
 
@@ -227,20 +235,28 @@ function Visor() {
           canvas.agregarPunto(puntos[0].x, puntos[0].y, puntos[0].z, null, 4);
           canvas.agregarPunto(puntos[1].x, puntos[1].y, puntos[1].z, null, 4);
           canvas.agregarLinea(puntos[0], puntos[1], null);
+          canvas.agregarTexto((puntos[0].x + puntos[1].x) / 2, (puntos[0].y + puntos[1].y) / 2, (puntos[0].z + puntos[1].z) / 2, "E" + e.id, 0, "#ffffff");
         } else if (puntos.length === 1) {
           // Un solo punto de corte (nodo en el plano o cruce simple)
           canvas.agregarPunto(puntos[0].x, puntos[0].y, puntos[0].z, null, 4);
+          canvas.agregarTexto(puntos[0].x, puntos[0].y, puntos[0].z, "E" + e.id, 0, "#ffffff");
         }
       });
 
       canvas.renderizar();
+      if (typeof actualizarViewportPlano === "function") actualizarViewportPlano(canvas);
       return;
     }
 
     if (mostrarPlano && planoInfo) {
-      // PANEL DERECHO: Vista 3D con el plano dibujado
-      canvas.agregarPoligono([planoInfo.p1, planoInfo.p2, planoInfo.p3, planoInfo.p4], null, true, false);
-      canvas.agregarPunto(planoInfo.pc.x, planoInfo.pc.y, planoInfo.pc.z, null, 5);
+      // PANEL DERECHO: Vista 3D con el plano dibujado (usar P1-P4 del viewport si existen).
+      var _vp1 = getVar("P1", planoInfo.p1);
+      var _vp2 = getVar("P2", planoInfo.p2);
+      var _vp3 = getVar("P3", planoInfo.p3);
+      var _vp4 = getVar("P4", planoInfo.p4);
+      var _vpc = getVar("PC", planoInfo.pc);
+      canvas.agregarPoligono([_vp1, _vp2, _vp3, _vp4], null, true, false);
+      if (_vpc) canvas.agregarPunto(_vpc.x, _vpc.y, _vpc.z, null, 5);
     }
 
     if (modelo && Array.isArray(modelo.nodos) && modelo.nodos.length) {
@@ -248,13 +264,19 @@ function Visor() {
       modelo.nodos.forEach(function (n) { nodeMap[n.id] = n; });
       var mostrarNodo = soloSeleccion ? function (n) { return !!n.seleccionado; } : function () { return true; };
       (modelo.nodos || []).forEach(function (n) {
-        if (mostrarNodo(n)) canvas.agregarPunto(n.x, n.y, n.z, null, 3);
+        if (mostrarNodo(n)) {
+          canvas.agregarPunto(n.x, n.y, n.z, null, 3);
+          canvas.agregarTexto(n.x, n.y, n.z, "N" + n.id, 0, "#ffffff");
+        }
       });
       (modelo.elementos || []).forEach(function (e) {
         if (soloSeleccion && !e.seleccionado) return;
         var a = nodeMap[e.n1];
         var b = nodeMap[e.n2];
-        if (a && b && (mostrarNodo(a) || mostrarNodo(b) || !soloSeleccion)) canvas.agregarLinea({ x: a.x, y: a.y, z: a.z }, { x: b.x, y: b.y, z: b.z });
+        if (a && b && (mostrarNodo(a) || mostrarNodo(b) || !soloSeleccion)) {
+          canvas.agregarLinea({ x: a.x, y: a.y, z: a.z }, { x: b.x, y: b.y, z: b.z });
+          canvas.agregarTexto((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, "E" + e.id, 0, "#ffffff");
+        }
       });
 
       // Apoyos (reacciones): dibujar un pequeno soporte en el nodo.
@@ -369,26 +391,87 @@ function Visor() {
     if (planoInicial) {
       setVar("plano-corte", planoInicial);
     }
+    setVar("plano-viewport-offset", { du: 0, dv: 0 });
     calcularPuntosPlano();
+    actualizarBarraTextoPlano();
     redibujarVisor();
   }
 
+  function actualizarBarraTextoPlano() {
+    var plano = getVar("plano-corte", [0, 0, 1, 0]);
+    var info = null;
+    try { info = calcularPuntosPlano(); } catch (e) { info = null; }
+    if (!info || !info.p1) return;
+    function fmt(pt) { return "(" + (pt.x||0).toFixed(1) + "," + (pt.y||0).toFixed(1) + "," + (pt.z||0).toFixed(1) + ")"; }
+    var msg = "P1 " + fmt(info.p1) + "  P2 " + fmt(info.p2) + "  P3 " + fmt(info.p3) + "  P4 " + fmt(info.p4);
+    Object.keys(canvases).forEach(function (ck) {
+      var cv = canvases[ck];
+      if (cv && typeof cv.establecerBarraTexto === "function") {
+        try { cv.establecerBarraTexto(msg); } catch (e) {}
+      }
+    });
+  }
+
+  function actualizarViewportPlano(canvas) {
+    if (!canvas) return;
+    var plano = getVar("plano-corte", [0, 0, 1, 0]);
+    if (!plano || plano.length < 4) return;
+    var info = null;
+    try { info = calcularPuntosPlano(); } catch (e) { info = null; }
+    if (!info || !info.normal || !info.u || !info.v) return;
+    var n = info.normal, u = info.u, v = info.v;
+    var pc = info.pc;
+    var w = (typeof canvas._renderW === "number" && canvas._renderW > 0) ? canvas._renderW : (canvas.canvas ? canvas.canvas.width : 320);
+    var h = (typeof canvas._renderH === "number" && canvas._renderH > 0) ? canvas._renderH : (canvas.canvas ? canvas.canvas.height : 240);
+    var scale = (typeof canvas._renderScale === "number" && canvas._renderScale > 0) ? canvas._renderScale : 1;
+    var zoom = (typeof canvas.zoom === "number" && canvas.zoom > 0) ? canvas.zoom : 1;
+    var panX = (typeof canvas.panX === "number") ? canvas.panX : 0;
+    var panY = (typeof canvas.panY === "number") ? canvas.panY : 0;
+    var cx = (typeof canvas._renderCx === "number") ? canvas._renderCx : 0;
+    var cy = (typeof canvas._renderCy === "number") ? canvas._renderCy : 0;
+    var factor = scale * zoom;
+    if (!isFinite(factor) || factor === 0) factor = 1;
+    // Verificar perpendicularidad de u y v.
+    var dot = u.x*v.x + u.y*v.y + u.z*v.z;
+    if (Math.abs(dot) > 1e-6) return;
+    // Esquinas de la pantalla en espacio de proyeccion.
+    var corners = [[0, 0], [w, 0], [w, h], [0, h]];
+    var pts = corners.map(function (sc) {
+      var qx = (sc[0] - w/2 - panX) / factor + cx;
+      var qy = cy - (sc[1] - h/2 - panY) / factor;
+      return { x: pc.x + qx*u.x + qy*v.x, y: pc.y + qx*u.y + qy*v.y, z: pc.z + qx*u.z + qy*v.z };
+    });
+    var p1 = pts[0], p2 = pts[1], p3 = pts[2], p4 = pts[3];
+    setVar("P1", p1); setVar("P2", p2); setVar("P3", p3); setVar("P4", p4);
+    setVar("PC", pc);
+    if (typeof console !== "undefined") console.log("AVP updated P1", p1);
+    // Barra de texto.
+    if (typeof canvas.establecerBarraTexto === "function") {
+      function fmt(pt) { return "(" + (pt.x||0).toFixed(1) + "," + (pt.y||0).toFixed(1) + "," + (pt.z||0).toFixed(1) + ")"; }
+      canvas.establecerBarraTexto("P1 " + fmt(p1) + "  P2 " + fmt(p2) + "  P3 " + fmt(p3) + "  P4 " + fmt(p4));
+    }
+  }
+
   function moverPlanoArriba() {
+    setVar("plano-viewport-offset", { du: 0, dv: 0 });
     var plano = getVar("plano-corte", [0, 0, 1, 0]);
     var nuevo = plano_corte_arriba(null, plano);
     if (nuevo) {
       setVar("plano-corte", nuevo);
       calcularPuntosPlano();
+      actualizarBarraTextoPlano();
       redibujarVisor();
     }
   }
 
   function moverPlanoAbajo() {
+    setVar("plano-viewport-offset", { du: 0, dv: 0 });
     var plano = getVar("plano-corte", [0, 0, 1, 0]);
     var nuevo = plano_corte_abajo(null, plano);
     if (nuevo) {
       setVar("plano-corte", nuevo);
       calcularPuntosPlano();
+      actualizarBarraTextoPlano();
       redibujarVisor();
     }
   }
@@ -422,7 +505,12 @@ function Visor() {
       cambiarOrientacionPlano: cambiarOrientacionPlano,
       moverPlanoArriba: moverPlanoArriba,
       moverPlanoAbajo: moverPlanoAbajo,
-      redibujarVisor: redibujarVisor
+      redibujarVisor: redibujarVisor,
+      actualizarViewportPlano: function (canvas) { if (typeof actualizarViewportPlano === "function") actualizarViewportPlano(canvas); },
+      moverPlanoPorPan: function (ddx, ddy, canvas) {
+        // Paneo del panel izquierdo: actualiza el viewport (P1-P4) sin mover el plano.
+        if (typeof actualizarViewportPlano === "function") actualizarViewportPlano(canvas);
+      }
     };
     poblarCanvas(canvas, modeloActual(), soloSeleccion, conPlano, key === "v2");
 
@@ -432,23 +520,41 @@ function Visor() {
 
     // Crear widgets 3D independientes como elementos DOM (SVG overlays)
     if (esPanelEditor3D) {
-      if (!canvas._coordWidget) crearWidgetCoordenadas(canvas, key);
-      if (!canvas._gizmoWidget) crearWidgetGizmo3D(canvas);
       // Coordenadas y Gizmo activados por defecto.
       canvas._sistemaCoordenadasActivo = true;
       canvas._gizmo = canvas._gizmo || { activo: true };
       canvas._gizmo.activo = true;
-      if (canvas._coordWidgetUpdate) canvas._coordWidgetUpdate();
-      if (canvas._gizmoWidgetUpdate) canvas._gizmoWidgetUpdate();
-      if (!canvas._planoCorteStrWidget) crearWidgetPlanoCorteStr(canvas);
-      if (canvas._planoCorteStrUpdate) canvas._planoCorteStrUpdate();
+      if (key === "v3" && typeof setupVista3D === "function") {
+        setupVista3D(canvas, key);
+      } else if (key === "vr" && typeof setupPanelDer === "function") {
+        setupPanelDer(canvas, key);
+      } else {
+        if (!canvas._coordWidget) crearWidgetCoordenadas(canvas, key);
+        if (!canvas._gizmoWidget) crearWidgetGizmo3D(canvas);
+        if (canvas._coordWidgetUpdate) canvas._coordWidgetUpdate();
+        if (canvas._gizmoWidgetUpdate) canvas._gizmoWidgetUpdate();
+        if (key === "vr") {
+          if (!canvas._planoCorteStrWidget) crearWidgetPlanoCorteStr(canvas);
+          if (canvas._planoCorteStrUpdate) canvas._planoCorteStrUpdate();
+        }
+      }
     }
     // Widget 2D exclusivo del panel izquierdo (v2).
     if (key === "v2") {
-      if (!canvas._coordWidget) crearWidgetCoordenadas(canvas, key);
       canvas._sistemaCoordenadasActivo = true;
-      if (canvas._coordWidgetUpdate) canvas._coordWidgetUpdate();
-      if (!canvas._gizmo2DWidget) crearWidgetGizmo2D(canvas);
+      if (typeof setupPanelIzq === "function") {
+        setupPanelIzq(canvas, key);
+      } else {
+        if (!canvas._coordWidget) crearWidgetCoordenadas(canvas, key);
+        if (canvas._coordWidgetUpdate) canvas._coordWidgetUpdate();
+        if (!canvas._gizmo2DWidget) crearWidgetGizmo2D(canvas);
+      }
+      canvas._visorCtx = canvas._visorCtx || {};
+      canvas._visorCtx.actualizarViewportPlano = function (c) { if (typeof actualizarViewportPlano === "function") actualizarViewportPlano(c); };
+      canvas._visorCtx.redibujarVisor = redibujarVisor;
+      canvas._visorCtx.cambiarOrientacionPlano = cambiarOrientacionPlano;
+      canvas._visorCtx.moverPlanoArriba = moverPlanoArriba;
+      canvas._visorCtx.moverPlanoAbajo = moverPlanoAbajo;
     }
 
     function crearBotonCanvas(texto, onClick, protegido) {

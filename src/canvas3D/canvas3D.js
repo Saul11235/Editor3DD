@@ -20,9 +20,10 @@ function Canvas3D(container, opciones) {
   this.panY = 0;
   // Vista isometrica por defecto: desde arriba, viendo X, Y, Z positivos.
   // Isometrica desde el octante positivo (X+, Y+, Z+): camara en (-,-,-).
-  this.theta = (typeof opciones.theta === "number") ? opciones.theta : 5 * Math.PI / 4;
-  this.phi = (typeof opciones.phi === "number") ? opciones.phi : (Math.PI - Math.acos(1 / Math.sqrt(3)));
+  this.theta = (typeof opciones.theta === "number") ? opciones.theta : Math.PI / 4;
+  this.phi = (typeof opciones.phi === "number") ? opciones.phi : Math.acos(1 / Math.sqrt(3));
   this.roll = (typeof opciones.roll === "number") ? opciones.roll : 0;
+  if (typeof opciones.roll !== "number") this._actualizarRoll();
   this.radio = (typeof opciones.radio === "number") ? opciones.radio : 5;
   this.camara = opciones.camara || this._calcularCamara();
   this.rotando = false;
@@ -66,7 +67,7 @@ function Canvas3D(container, opciones) {
   this.widgetContainers = {};
   this.animacion = null;
   this._crearContenedoresWidgets();
-  this._bindEventos();
+  // Eventos se vinculan en el setup de cada vista (visor).
   this._bindRedimension();
   this._actualizarRoll();
   this._crearBarraTexto();
@@ -75,9 +76,9 @@ function Canvas3D(container, opciones) {
 
 Canvas3D.prototype._calcularCamara = function () {
   return {
-    x: this.radio * Math.sin(this.phi) * Math.cos(this.theta),
-    y: this.radio * Math.sin(this.phi) * Math.sin(this.theta),
-    z: this.radio * Math.cos(this.phi)
+    x: this.radio * Math.sin(this.phi + (this.volteo ? Math.PI : 0)) * Math.cos(this.theta + (this.volteo ? Math.PI : 0)),
+    y: this.radio * Math.sin(this.phi + (this.volteo ? Math.PI : 0)) * Math.sin(this.theta + (this.volteo ? Math.PI : 0)),
+    z: this.radio * Math.cos(this.phi + (this.volteo ? Math.PI : 0))
   };
 };
 
@@ -151,6 +152,16 @@ Canvas3D.prototype._bindEventos = function () {
     }
   }, { passive: false });
   this.canvas.addEventListener("mousedown", function (e) {
+    // Determinar si este canvas es el panel izquierdo 2D (tiene actualizarViewportPlano).
+    var esPanel2D = !!(self._visorCtx && typeof self._visorCtx.actualizarViewportPlano === "function");
+    // En el panel 2D, el click izquierdo siempre panea (nunca rota).
+    if (esPanel2D && e.button === 0) {
+      self.canvas.focus();
+      self.ultimoMouse = { x: e.offsetX, y: e.offsetY };
+      self.paneando = true;
+      e.preventDefault();
+      return;
+    }
     if (self.bloqueado && e.button !== 1) return;
     if (e.button === 0) {
       self.canvas.focus();
@@ -191,6 +202,56 @@ Canvas3D.prototype._bindEventos = function () {
     self.paneando = false;
     self.ultimoMouse = null;
   });
+
+  // Soporte tactil basico: un dedo = pan/rotacion, dos dedos = zoom.
+  var _touchStart = null;
+  this.canvas.addEventListener("touchstart", function (e) {
+    if (e.touches.length === 1) {
+      _touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, pan: self.paneando };
+      self.ultimoMouse = { x: e.touches[0].offsetX || e.touches[0].clientX, y: e.touches[0].offsetY || e.touches[0].clientY };
+      if (self.bloqueado) {
+        var esPanel2D = !!(self._visorCtx && typeof self._visorCtx.actualizarViewportPlano === "function");
+        if (esPanel2D) self.paneando = true; else self.rotando = false;
+      } else {
+        self.paneando = true;
+      }
+    } else if (e.touches.length === 2) {
+      self.rotando = false;
+      self.paneando = false;
+      var dx = e.touches[0].clientX - e.touches[1].clientX;
+      var dy = e.touches[0].clientY - e.touches[1].clientY;
+      self._pinchDist = Math.hypot(dx, dy);
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  this.canvas.addEventListener("touchmove", function (e) {
+    if (e.touches.length === 1 && _touchStart) {
+      var t = e.touches[0];
+      var dx = (t.offsetX || t.clientX) - self.ultimoMouse.x;
+      var dy = (t.offsetY || t.clientY) - self.ultimoMouse.y;
+      self.ultimoMouse = { x: (t.offsetX || t.clientX), y: (t.offsetY || t.clientY) };
+      if (self.paneando) self.panear(dx, dy);
+      else if (self.rotando) { self.theta += dx*0.01; self.phi += dy*0.01; self._actualizarCamara(); self.renderizar(); }
+    } else if (e.touches.length === 2 && self._pinchDist) {
+      var dx2 = e.touches[0].clientX - e.touches[1].clientX;
+      var dy2 = e.touches[0].clientY - e.touches[1].clientY;
+      var d = Math.hypot(dx2, dy2);
+      var factor = d / self._pinchDist;
+      if (factor > 1.05) { self.acercar(factor); self._pinchDist = d; }
+      else if (factor < 0.95) { self.alejar(1/factor); self._pinchDist = d; }
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  this.canvas.addEventListener("touchend", function (e) {
+    _touchStart = null;
+    self.paneando = false;
+    self.rotando = false;
+    self._pinchDist = null;
+    self.ultimoMouse = null;
+  }, { passive: false });
+
   this.canvas.addEventListener("mouseleave", function () {
     self.rotando = false;
     self.paneando = false;
@@ -433,6 +494,139 @@ Canvas3D.prototype.establecerVista = function (modo) {
   return false;
 };
 
+Canvas3D.prototype._orientarVista = function (objetivo) {
+  // objetivo: array de {eje:"x"|"y"|"z", dx, dy} donde (dx,dy) es la direccion
+  // deseada en pantalla (1,0=derecha, 0,1=arriba, -1,0=izquierda, 0,-1=abajo).
+  // Prueba combinaciones de roll (0,90,180,270) y volteo (on/off) y elige la
+  // que maximiza la coincidencia con el objetivo.
+  var mejor = { roll: this.roll, volteo: this.volteo, score: -Infinity };
+  var rolls = [0, Math.PI/2, Math.PI, 3*Math.PI/2];
+  var volteos = [false, true];
+  for (var vi = 0; vi < volteos.length; vi++) {
+    for (var ri = 0; ri < rolls.length; ri++) {
+      var th = this.theta + (volteos[vi] ? Math.PI : 0);
+      var ph = this.phi + (volteos[vi] ? Math.PI : 0);
+      var rl = rolls[ri];
+      var cosT=Math.cos(th), sinT=Math.sin(th);
+      var cosP=Math.cos(ph), sinP=Math.sin(ph);
+      var cr=Math.cos(rl), sr=Math.sin(rl);
+      function proj(wx,wy,wz) {
+        var x1=wx*cosT+wy*sinT, y1=-wx*sinT+wy*cosT, z1=wz;
+        var x2=x1*cosP - z1*sinP, y2=y1;
+        var rx=x2*cr - y2*sr, ry=x2*sr + y2*cr;
+        if (this && this._flipHorizontal) rx=-rx;
+        if (this && this._flipVertical) ry=-ry;
+        return { x: rx, y: -ry };
+      }
+      var score = 0;
+      for (var k = 0; k < objetivo.length; k++) {
+        var o = objetivo[k];
+        var w = (o.eje === "x") ? [1,0,0] : (o.eje === "y") ? [0,1,0] : [0,0,1];
+        var p = proj(w[0],w[1],w[2]);
+        var len = Math.hypot(p.x,p.y) || 1;
+        score += (p.x/len)*o.dx + (p.y/len)*o.dy;
+      }
+      if (score > mejor.score) {
+        mejor = { roll: rl, volteo: volteos[vi], score: score };
+      }
+    }
+  }
+  this.roll = mejor.roll;
+  this.volteo = mejor.volteo;
+};
+
+Canvas3D.prototype.obtenerAngulosEjes = function (theta, phi, roll, volteo, flipH, flipV) {
+  // Devuelve [angX, angY, angZ]. Si un eje es perpendicular al plano de proyeccion
+  // (longitud proyectada ~0), devuelve "" para ese eje.
+  var th = theta + (volteo ? Math.PI : 0);
+  var ph = phi + (volteo ? Math.PI : 0);
+  var cosT=Math.cos(th), sinT=Math.sin(th);
+  var cosP=Math.cos(ph), sinP=Math.sin(ph);
+  var cr=Math.cos(roll), sr=Math.sin(roll);
+  var res = [];
+  var vecs = [[1,0,0],[0,1,0],[0,0,1]];
+  for (var i = 0; i < 3; i++) {
+    var wx=vecs[i][0], wy=vecs[i][1], wz=vecs[i][2];
+    var x1=wx*cosT+wy*sinT, y1=-wx*sinT+wy*cosT, z1=wz;
+    var x2=x1*cosP - z1*sinP, y2=y1;
+    var rx=x2*cr - y2*sr, ry=x2*sr + y2*cr;
+    if (flipH) rx = -rx;
+    if (flipV) ry = -ry;
+    var screenX = rx, screenY = ry;
+    var L = Math.hypot(screenX, screenY);
+    if (L < 1e-6) res.push("");
+    else res.push(Math.atan2(screenY, screenX)); // radianes, 0=derecha, +pi/2=arriba
+  }
+  return res;
+};
+
+Canvas3D.prototype.consultarAngulosEjes = function () {
+  return this.obtenerAngulosEjes(this.theta, this.phi, this.roll, this.volteo, this._flipHorizontal, this._flipVertical);
+};
+
+Canvas3D.prototype.calcularOrientacionPlano = function (normal) {
+  var nx = normal.x, ny = normal.y, nz = normal.z;
+  var len = Math.sqrt(nx*nx+ny*ny+nz*nz) || 1;
+  nx/=len; ny/=len; nz/=len;
+  var esX = (Math.abs(nx) > 0.9 && Math.abs(ny) < 1e-9 && Math.abs(nz) < 1e-9);
+  var esY = (Math.abs(ny) > 0.9 && Math.abs(nx) < 1e-9 && Math.abs(nz) < 1e-9);
+  var esZ = (Math.abs(nz) > 0.9 && Math.abs(nx) < 1e-9 && Math.abs(ny) < 1e-9);
+
+  this.theta = Math.atan2(ny, nx);
+  this.phi = Math.acos(Math.max(-1, Math.min(1, nz)));
+  this.volteo = (nx < -0.9) || (ny < -0.9) || (nz < -0.9);
+
+  // Objetivo: que eje queda arriba y cual a la derecha.
+  // Z es dominante sobre Y: cuando ambos presentes, Z arriba y el otro a la derecha.
+  var upTarget, rightTarget;
+  if (esX) { upTarget = "z"; rightTarget = "y"; }
+  else if (esY) { upTarget = "z"; rightTarget = "x"; }
+  else if (esZ) { upTarget = "y"; rightTarget = "x"; }
+  else { upTarget = "z"; rightTarget = "x"; } // inclinado
+
+  var axisIdx = { x: 0, y: 1, z: 2 };
+  var upIdx = axisIdx[upTarget];
+  var rightIdx = axisIdx[rightTarget];
+  var UP = Math.PI / 2;   // arriba
+  var RIGHT = 0;           // derecha
+
+  // Buscar la mejor combinacion de roll (0/90/180/270) y volteo (on/off) y flips.
+  var mejor = null;
+  var rolls = [0, Math.PI/2, Math.PI, 3*Math.PI/2];
+  var volteos = [false, true];
+  var flipsH = [false, true];
+  var flipsV = [false, true];
+  for (var vi = 0; vi < volteos.length; vi++)
+  for (var ri = 0; ri < rolls.length; ri++)
+  for (var fi = 0; fi < flipsH.length; fi++)
+  for (var fv = 0; fv < flipsV.length; fv++) {
+    var ang = this.obtenerAngulosEjes(this.theta, this.phi, rolls[ri], volteos[vi], flipsH[fi], flipsV[fv]);
+    var upAng = ang[upIdx];
+    var rightAng = ang[rightIdx];
+    if (upAng === "" || rightAng === "") continue;
+    // error angular: distancia al objetivo (arriba=pi/2, derecha=0)
+    function angErr(a, target) {
+      var d = a - target;
+      while (d > Math.PI) d -= 2*Math.PI;
+      while (d < -Math.PI) d += 2*Math.PI;
+      return Math.abs(d);
+    }
+    var err = angErr(upAng, UP) + angErr(rightAng, RIGHT);
+    if (!mejor || err < mejor.err) {
+      mejor = { roll: rolls[ri], volteo: volteos[vi], flipH: flipsH[fi], flipV: flipsV[fv], err: err, angs: ang };
+    }
+  }
+  if (mejor) {
+    this.roll = mejor.roll;
+    this.volteo = mejor.volteo;
+    this._flipHorizontal = mejor.flipH;
+    this._flipVertical = mejor.flipV;
+    this._orientacionPlano = { upAxis: upTarget, rightAxis: rightTarget, theta: this.theta, phi: this.phi, roll: this.roll, flipH: this._flipHorizontal, flipV: this._flipVertical, volteo: this.volteo, angs: mejor.angs };
+  } else {
+    this.roll = 0;
+  }
+};
+
 Canvas3D.prototype.establecerCamaraPlano = function (normal, centro) {
   var n = { x: normal.x, y: normal.y, z: normal.z };
   var len = Math.sqrt(n.x * n.x + n.y * n.y + n.z * n.z) || 1;
@@ -450,7 +644,10 @@ Canvas3D.prototype.establecerCamaraPlano = function (normal, centro) {
   var h = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
   this.phi = Math.acos(Math.max(-1, Math.min(1, dz / h)));
   this.vista = "ortogonal";
-  this.roll = 0;  // Sin roll: vista perpendicular al plano, sin inclinacion.
+  // Volteo: se activa cuando el normal apunta en sentido negativo del eje dominante.
+  this.volteo = (normal.x < -0.9) || (normal.y < -0.9) || (normal.z < -0.9);
+  // Algoritmo robusto: calcula roll + flips para orientar los ejes segun el plano.
+  this.calcularOrientacionPlano(normal);
   this._actualizarCamara();
   this.renderizar();
 };
@@ -495,12 +692,15 @@ Canvas3D.prototype.establecerVistaInferior = function () {
 
 Canvas3D.prototype.establecerVistaIsometrica = function () {
   var dist = (typeof this.radio === "number" && this.radio > 0) ? this.radio : 5;
-  var theta = 5 * Math.PI / 4;
-  var phi = Math.PI - Math.acos(1 / Math.sqrt(3));
+  var theta = Math.PI / 4;
+  var phi = Math.acos(1 / Math.sqrt(3));
   this.vista = "perspectiva";
   this.theta = theta;
   this.phi = phi;
   this.roll = 0;
+  this._flipHorizontal = false;
+  this._flipVertical = false;
+  this.volteo = false;
   this.camara = {
     x: dist * Math.sin(phi) * Math.cos(theta),
     y: dist * Math.sin(phi) * Math.sin(theta),
@@ -532,13 +732,16 @@ Canvas3D.prototype._actualizarRoll = function () {
   var gamma = 0;
   if (zlen > 0.5) {
     // Z en el plano de vista: orientar Z hacia arriba.
+    // Evalua la posicion de Z proyectado para decidir roll de 90/180/270.
     gamma = Math.atan2(zc.x, zc.y);
   } else {
     // Z es la direccion de vista: orientar Y hacia la derecha.
     var ylen = Math.hypot(yc.x, yc.y);
     if (ylen > 1e-9) gamma = -Math.atan2(yc.y, yc.x);
   }
-  this.roll = gamma;
+  // Cuantiza a multiplos de 90 grados para evitar rolls arbitrarios.
+  var paso = Math.PI / 2;
+  this.roll = Math.round(gamma / paso) * paso;
 };
 
 Canvas3D.prototype._posicionarCamara = function (dx, dy, dz) {
@@ -553,6 +756,9 @@ Canvas3D.prototype._posicionarCamara = function (dx, dy, dz) {
     z: dz / len * dist
   };
   this.roll = 0;
+  this._flipHorizontal = false;
+  this._flipVertical = false;
+  this.volteo = false;
   this._actualizarRoll();
   this._actualizarCamara();
   this.renderizar();
@@ -563,6 +769,23 @@ Canvas3D.prototype.acercar = function (factor) {
   this.zoom *= factor;
   if (this.zoom < 0.1) this.zoom = 0.1;
   this.renderizar();
+  if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function" && Kernel.vars("Modo2D")) {
+    var cvs = (typeof window !== "undefined" && window.__visorCanvases) ? window.__visorCanvases : null;
+    if (cvs && this === cvs.v2 && this._visorCtx && typeof this._visorCtx.actualizarViewportPlano === "function") {
+      var self = this;
+      if (!this._zoomUpdateScheduled) {
+        this._zoomUpdateScheduled = true;
+        var raf = (typeof requestAnimationFrame === "function") ? requestAnimationFrame : function (cb) { setTimeout(cb, 16); };
+        raf(function () {
+          self._zoomUpdateScheduled = false;
+          try {
+            self._visorCtx.actualizarViewportPlano(self);
+            if (typeof self._visorCtx.redibujarVisor === "function") self._visorCtx.redibujarVisor();
+          } catch (e) {}
+        });
+      }
+    }
+  }
   return this.zoom;
 };
 
@@ -571,6 +794,23 @@ Canvas3D.prototype.alejar = function (factor) {
   this.zoom /= factor;
   if (this.zoom < 0.1) this.zoom = 0.1;
   this.renderizar();
+  if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function" && Kernel.vars("Modo2D")) {
+    var cvs = (typeof window !== "undefined" && window.__visorCanvases) ? window.__visorCanvases : null;
+    if (cvs && this === cvs.v2 && this._visorCtx && typeof this._visorCtx.actualizarViewportPlano === "function") {
+      var self = this;
+      if (!this._zoomUpdateScheduled) {
+        this._zoomUpdateScheduled = true;
+        var raf = (typeof requestAnimationFrame === "function") ? requestAnimationFrame : function (cb) { setTimeout(cb, 16); };
+        raf(function () {
+          self._zoomUpdateScheduled = false;
+          try {
+            self._visorCtx.actualizarViewportPlano(self);
+            if (typeof self._visorCtx.redibujarVisor === "function") self._visorCtx.redibujarVisor();
+          } catch (e) {}
+        });
+      }
+    }
+  }
   return this.zoom;
 };
 
@@ -578,6 +818,11 @@ Canvas3D.prototype.panear = function (dx, dy) {
   this.panX += (typeof dx === "number") ? dx : 0;
   this.panY += (typeof dy === "number") ? dy : 0;
   this.renderizar();
+  // En modo 2D, actualizar P1-P4 y redibujar el panel derecho sincronicamente.
+  if (this._visorCtx && typeof this._visorCtx.actualizarViewportPlano === "function") {
+    try { this._visorCtx.actualizarViewportPlano(this); } catch (e) {}
+    try { if (typeof this._visorCtx.redibujarVisor === "function") this._visorCtx.redibujarVisor(); } catch (e) {}
+  }
   return { x: this.panX, y: this.panY };
 };
 
@@ -593,8 +838,10 @@ Canvas3D.prototype._proyectar = function (p) {
   var x = p.x, y = p.y, z = p.z;
   // Rotacion estandar (esferica): Rz(-theta) y luego Ry(-phi), consistente
   // con _posicionarCamara (theta=atan2(dy,dx), phi=acos(dz/len)).
-  var cosT = Math.cos(this.theta), sinT = Math.sin(this.theta);
-  var cosP = Math.cos(this.phi), sinP = Math.sin(this.phi);
+  var _th = this.theta + (this.volteo ? Math.PI : 0);
+  var _ph = this.phi + (this.volteo ? Math.PI : 0);
+  var cosT = Math.cos(_th), sinT = Math.sin(_th);
+  var cosP = Math.cos(_ph), sinP = Math.sin(_ph);
   var x1 = x * cosT + y * sinT;
   var y1 = -x * sinT + y * cosT;
   var z1 = z;
@@ -605,6 +852,8 @@ Canvas3D.prototype._proyectar = function (p) {
   var cr = Math.cos(this.roll), sr = Math.sin(this.roll);
   var rx = x2 * cr - y2 * sr;
   var ry = x2 * sr + y2 * cr;
+  if (this._flipHorizontal) rx = -rx;
+  if (this._flipVertical) ry = -ry;
   x = rx; y = ry; z = z2;
 
   if (this.vista === "perspectiva") {
@@ -882,6 +1131,8 @@ Canvas3D.prototype.renderizar = function () {
   var elementos = this.elementos.slice();
   var puntos = [];
   elementos.forEach(function (el) {
+    // Los poligonos del plano de corte no deben afectar el suelo/grid ni el centrado.
+    if (el.tipo === "poligono") return;
     this._puntosElemento(el).forEach(function (p) {
       var d = this._desplazamientoActual(el.id || 0);
       puntos.push({ x: p.x + d.x, y: p.y + d.y, z: p.z + d.z });
@@ -940,6 +1191,11 @@ Canvas3D.prototype.renderizar = function () {
   if (!isFinite(scale) || scale <= 0) scale = Math.min(w, h) * 0.8;
   var cx = (minX + maxX) / 2;
   var cy = (minY + maxY) / 2;
+  this._renderScale = scale;
+  this._renderCx = cx;
+  this._renderCy = cy;
+  this._renderW = w;
+  this._renderH = h;
   if (!isFinite(cx)) cx = 0;
   if (!isFinite(cy)) cy = 0;
 
@@ -1122,4 +1378,10 @@ if (typeof window !== "undefined") {
 }
 if (typeof module !== "undefined" && module.exports) {
   module.exports = Canvas3D;
+}
+
+
+// Expone _bindEventos para que las vistas puedan vincular eventos por canvas.
+if (typeof window !== "undefined") {
+  window.bindCanvasEvents = function (canvas) { if (canvas && typeof canvas._bindEventos === "function") canvas._bindEventos(); };
 }

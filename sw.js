@@ -1,7 +1,7 @@
 // Service Worker para Editor3DD
 // Cachea el app shell para funcionamiento offline.
 
-const CACHE_NAME = "editor3dd-v1";
+const CACHE_NAME = "editor3dd-v43";
 const APP_SHELL = [
   "./Editor3DD.html",
   "./pwa/manifest.json",

@@ -30,7 +30,7 @@ function crearWidgetPlanoCorteStr(canvas2) {
 
   btn.addEventListener("click", function (e) {
     e.stopPropagation();
-    if (typeof ejecutar_comando === "function") ejecutar_comando("CAPAS");
+    if (typeof ejecutar_comando === "function") ejecutar_comando("CORTE-2D");
   });
 
   cont.appendChild(btn);
