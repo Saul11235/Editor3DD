@@ -514,8 +514,13 @@ function codigo3ddAModelo(texto) {
 
   var nL = parseInt(nextTokens()[0], 10);
   for (var L = 0; L < nL; L++) {
-    agregarCasoCarga(modelo);
-    var caso = modelo.casosCarga[modelo.casosCarga.length - 1];
+    var caso;
+    if (L === 0 && modelo.casosCarga && modelo.casosCarga.length > 0) {
+      caso = modelo.casosCarga[0];
+    } else {
+      agregarCasoCarga(modelo);
+      caso = modelo.casosCarga[modelo.casosCarga.length - 1];
+    }
     var tg = nextTokens();
     caso.gX = _numero(tg[0]); caso.gY = _numero(tg[1]); caso.gZ = _numero(tg[2]);
 

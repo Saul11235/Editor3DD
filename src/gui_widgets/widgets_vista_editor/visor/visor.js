@@ -291,22 +291,132 @@ function Visor() {
         canvas.agregarLinea({ x: n.x, y: n.y, z: n.z }, { x: n.x, y: n.y - s, z: n.z - s }, null, "apoyo");
       });
 
-      // Cargas por nodo (caso de carga 0): fuerzas y momentos.
+      // Cargas del caso actual.
       var casos = (modelo.casosCarga && modelo.casosCarga.length) ? modelo.casosCarga : [];
-      var caso = casos.length ? casos[0] : null;
+      var casoIdx = (getVar("Caso-actual", 1) || 1) - 1;
+      if (casoIdx < 0 || casoIdx >= casos.length) casoIdx = 0;
+      var caso = casos.length ? casos[casoIdx] : null;
+
+      // Distancia minima entre nodos de elementos (referencia).
+      var minLen = Infinity;
+      if (modelo && modelo.elementos && modelo.elementos.length) {
+        modelo.elementos.forEach(function (e) {
+          var a = nodeMap[e.n1], b = nodeMap[e.n2];
+          if (!a || !b) return;
+          var L = Math.sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z));
+          if (L > 0 && L < minLen) minLen = L;
+        });
+      }
+      if (!isFinite(minLen) || minLen <= 0) minLen = 1;
+
+      // Magnitud maxima de cargas (para normalizar).
+      var maxLoad = 0;
+      function mag3(x,y,z){ return Math.sqrt((x||0)*(x||0)+(y||0)*(y||0)+(z||0)*(z||0)); }
+      if (caso) {
+        (caso.nodosCargados||[]).forEach(function(c){ maxLoad = Math.max(maxLoad, mag3(c.fx,c.fy,c.fz), mag3(c.mxx,c.myy,c.mzz)); });
+        (caso.cargasUniformes||[]).forEach(function(c){ maxLoad = Math.max(maxLoad, mag3(c.ux,c.uy,c.uz)); });
+        (caso.cargasPuntuales||[]).forEach(function(c){ maxLoad = Math.max(maxLoad, mag3(c.px,c.py,c.pz)); });
+        (caso.cargasTrapezoidales||[]).forEach(function(c){
+          maxLoad = Math.max(maxLoad, mag3(c.wx1,c.wy1,c.wz1), mag3(c.wx2,c.wy2,c.wz2));
+        });
+      }
+      if (maxLoad <= 0) maxLoad = 1;
+      // Escala: flecha maxima ~ 30% de la distancia minima entre nodos.
+      var esc = (minLen * 0.3) / maxLoad;
+      if (!isFinite(esc) || esc <= 0) esc = 0.1;
+      esc = Math.max(0.01, Math.min(esc, 10));
+
       if (caso && Array.isArray(caso.nodosCargados)) {
         caso.nodosCargados.forEach(function (c) {
           var n = nodeMap[c.nodo];
           if (!n) return;
           var fx = c.fx || 0, fy = c.fy || 0, fz = c.fz || 0;
           var mx = c.mxx || 0, my = c.myy || 0, mz = c.mzz || 0;
-          var esc = 0.05;
           if (fx !== 0 || fy !== 0 || fz !== 0) {
             canvas.agregarVector({ x: n.x, y: n.y, z: n.z }, { x: fx * esc, y: fy * esc, z: fz * esc }, null);
+            canvas.agregarTexto(n.x, n.y, n.z, "F" + (Math.sqrt(fx*fx+fy*fy+fz*fz)).toFixed(1), 0, "#ff0000");
           }
           if (mx !== 0 || my !== 0 || mz !== 0) {
             canvas.agregarVector({ x: n.x, y: n.y, z: n.z }, { x: mx * esc, y: my * esc, z: mz * esc }, null);
           }
+        });
+      }
+      if (caso && Array.isArray(caso.cargasUniformes)) {
+        caso.cargasUniformes.forEach(function (c) {
+          var e = (modelo.elementos || []).filter(function (el) { return el.id === c.elemento; })[0];
+          if (!e) return;
+          var a = nodeMap[e.n1], b = nodeMap[e.n2];
+          if (!a || !b) return;
+          var ux = c.ux || 0, uy = c.uy || 0, uz = c.uz || 0;
+          if (ux === 0 && uy === 0 && uz === 0) return;
+          var nArrows = 5;
+          var prevTip = null;
+          for (var i = 0; i < nArrows; i++) {
+            var t = (i + 1) / (nArrows + 1);
+            var pt = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
+            canvas.agregarVector(pt, { x: ux * esc, y: uy * esc, z: uz * esc }, null);
+            var tip = { x: pt.x + ux * esc, y: pt.y + uy * esc, z: pt.z + uz * esc };
+            if (prevTip) canvas.agregarLinea(prevTip, tip, null);
+            prevTip = tip;
+          }
+        });
+      }
+      if (caso && Array.isArray(caso.cargasPuntuales)) {
+        caso.cargasPuntuales.forEach(function (c) {
+          var e = (modelo.elementos || []).filter(function (el) { return el.id === c.elemento; })[0];
+          if (!e) return;
+          var a = nodeMap[e.n1], b = nodeMap[e.n2];
+          if (!a || !b) return;
+          var x = (typeof c.x === "number") ? c.x : 0.5;
+          var pt = { x: a.x + (b.x - a.x) * x, y: a.y + (b.y - a.y) * x, z: a.z + (b.z - a.z) * x };
+          var px = c.px || 0, py = c.py || 0, pz = c.pz || 0;
+          if (px !== 0 || py !== 0 || pz !== 0) {
+            canvas.agregarVector(pt, { x: px * esc, y: py * esc, z: pz * esc }, null);
+            canvas.agregarTexto(pt.x, pt.y, pt.z, "P" + (Math.sqrt(px*px+py*py+pz*pz)).toFixed(1), 0, "#ff0000");
+          }
+        });
+      }
+      if (caso && Array.isArray(caso.cargasTrapezoidales)) {
+
+        caso.cargasTrapezoidales.forEach(function (c) {
+          var e = (modelo.elementos || []).filter(function (el) { return el.id === c.elemento; })[0];
+          if (!e) return;
+          var a = nodeMap[e.n1], b = nodeMap[e.n2];
+          if (!a || !b) return;
+          var L = Math.sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z));
+          if (L <= 0) L = 1;
+          var axes = [
+            { x1: c.xx1, x2: c.xx2, w1: c.wx1, w2: c.wx2, comp: "x" },
+            { x1: c.xy1, x2: c.xy2, w1: c.wy1, w2: c.wy2, comp: "y" },
+            { x1: c.xz1, x2: c.xz2, w1: c.wz1, w2: c.wz2, comp: "z" }
+          ];
+          axes.forEach(function (ax) {
+            var x1 = (typeof ax.x1 === "number") ? ax.x1 : 0;
+            var x2 = (typeof ax.x2 === "number") ? ax.x2 : L;
+            var x1n = x1 / L, x2n = x2 / L;
+            if (x1n > x2n) { var tmp = x1n; x1n = x2n; x2n = tmp; var tmpw = ax.w1; ax.w1 = ax.w2; ax.w2 = tmpw; }
+            if (x1n < 0) x1n = 0; if (x2n > 1) x2n = 1;
+            var nArrows = 6;
+            var prevTip = null;
+            for (var i = 0; i < nArrows; i++) {
+              var frac = (nArrows === 1) ? 0.5 : (i / (nArrows - 1));
+              var t = x1n + (x2n - x1n) * frac;
+              if (t < 0) t = 0; if (t > 1) t = 1;
+              var pt = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
+              var denom = (x2n - x1n) || 1;
+              var f = (t - x1n) / denom;
+              var w = (ax.w1 || 0) + ((ax.w2 || 0) - (ax.w1 || 0)) * f;
+              if (w === 0) continue;
+              var vec = { x: 0, y: 0, z: 0 };
+              if (ax.comp === "x") vec.x = w * esc;
+              else if (ax.comp === "y") vec.y = w * esc;
+              else vec.z = w * esc;
+              canvas.agregarVector(pt, vec, null);
+              var tip = { x: pt.x + vec.x, y: pt.y + vec.y, z: pt.z + vec.z };
+              if (prevTip) canvas.agregarLinea(prevTip, tip, null);
+              prevTip = tip;
+            }
+          });
         });
       }
     } else if (!mostrarPlano) {

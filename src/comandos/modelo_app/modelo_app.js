@@ -1216,8 +1216,107 @@ function editarSeleccionadosCommand() {
 function casosCargaCommand() {
   var m = modeloActual();
   if (!m) { ventanaModelo((typeof getStr === "function") ? getStr("Casos-carga") : "Casos de carga", React.createElement("p", null, "No hay modelo en memoria.")); return false; }
-  var filas = m.casosCarga.map(function (c, i) { return [i, c.nodosCargados.length, c.cargasUniformes.length, c.cargasTrapezoidales.length, c.cargasPuntuales.length]; });
-  ventanaModelo((typeof getStr === "function") ? getStr("Casos-carga") : "Casos de carga", tablaModelo(["Caso", "Nodos", "Uniformes", "Trapezoidales", "Puntuales"], filas));
+
+  cerrarVentanasAbiertas();
+  var container = document.createElement("div");
+  container.className = "ventana-container";
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  if (typeof window !== "undefined") { if (!window.__ventanaContainers) window.__ventanaContainers = []; window.__ventanaContainers.push(container); }
+
+  function Body() {
+    var stCaso = React.useState((typeof Kernel !== "undefined" && Kernel && Kernel.vars) ? (Kernel.vars("Caso-actual") || 1) : 1);
+    var casoActual = stCaso[0]; var setCasoActual = stCaso[1];
+
+    function cambiarCaso(n) {
+      setCasoActual(n);
+      if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") Kernel.vars("Caso-actual", n);
+      if (typeof redibujarVisor === "function") redibujarVisor();
+      if (typeof refresh === "function") refresh();
+    }
+    function nuevoCaso() {
+      if (typeof agregarCasoCarga === "function") {
+        agregarCasoCarga(m);
+        var nuevo = m.casosCarga.length; // 1-based
+        cambiarCaso(nuevo);
+        marcarArchivoModificado();
+        if (typeof refresh === "function") refresh();
+      }
+    }
+    function eliminarCaso() {
+      if (!m.casosCarga || m.casosCarga.length <= 1) return;
+      var idx = casoActual - 1;
+      if (idx < 0 || idx >= m.casosCarga.length) return;
+      m.casosCarga.splice(idx, 1);
+      if (casoActual > m.casosCarga.length) casoActual = m.casosCarga.length;
+      cambiarCaso(casoActual);
+      marcarArchivoModificado();
+      if (typeof refresh === "function") refresh();
+    }
+
+    // Grupos por caso
+    var grupos = (m.casosCarga || []).map(function (c, ci) {
+      var cargas = [];
+      (c.nodosCargados || []).forEach(function (x) {
+        var mag = Math.sqrt((x.fx || 0) * (x.fx || 0) + (x.fy || 0) * (x.fy || 0) + (x.fz || 0) * (x.fz || 0));
+        var ref = (typeof BotonEntidad === "function") ? BotonEntidad("nodo", x.nodo, { onClick: function () { if (typeof nodoVentana === "function") nodoVentana(x.nodo); } }) : ("N" + x.nodo);
+        cargas.push(React.createElement("div", { key: "n" + x.nodo }, "Nodo ", ref, " Fx=" + x.fx + " Fy=" + x.fy + " Fz=" + x.fz + " Mag=" + mag.toFixed(3)));
+      });
+      (c.cargasUniformes || []).forEach(function (x) {
+        var mag = Math.sqrt((x.ux || 0) * (x.ux || 0) + (x.uy || 0) * (x.uy || 0) + (x.uz || 0) * (x.uz || 0));
+        var ref = (typeof BotonEntidad === "function") ? BotonEntidad("elemento", x.elemento, { onClick: function () { if (typeof elementoVentana === "function") elementoVentana(x.elemento); } }) : ("E" + x.elemento);
+        cargas.push(React.createElement("div", { key: "u" + x.elemento }, "Elem ", ref, " Uniforme ux=" + x.ux + " uy=" + x.uy + " uz=" + x.uz + " Mag=" + mag.toFixed(3)));
+      });
+      (c.cargasTrapezoidales || []).forEach(function (x) {
+        var ref = (typeof BotonEntidad === "function") ? BotonEntidad("elemento", x.elemento, { onClick: function () { if (typeof elementoVentana === "function") elementoVentana(x.elemento); } }) : ("E" + x.elemento);
+        cargas.push(React.createElement("div", { key: "t" + x.elemento }, "Elem ", ref, " Trapezoidal wx1=" + x.wx1 + " wx2=" + x.wx2 + " wy1=" + x.wy1 + " wy2=" + x.wy2));
+      });
+      (c.cargasPuntuales || []).forEach(function (x) {
+        var mag = Math.sqrt((x.px || 0) * (x.px || 0) + (x.py || 0) * (x.py || 0) + (x.pz || 0) * (x.pz || 0));
+        var ref = (typeof BotonEntidad === "function") ? BotonEntidad("elemento", x.elemento, { onClick: function () { if (typeof elementoVentana === "function") elementoVentana(x.elemento); } }) : ("E" + x.elemento);
+        cargas.push(React.createElement("div", { key: "p" + x.elemento }, "Elem ", ref, " Puntual px=" + x.px + " py=" + x.py + " pz=" + x.pz + " Mag=" + mag.toFixed(3)));
+      });
+      (c.cambiosTemperatura || []).forEach(function (x) {
+        var ref = (typeof BotonEntidad === "function") ? BotonEntidad("elemento", x.elemento, { onClick: function () { if (typeof elementoVentana === "function") elementoVentana(x.elemento); } }) : ("E" + x.elemento);
+        cargas.push(React.createElement("div", { key: "temp" + x.elemento }, "Elem ", ref, " Temp tyMas=" + x.tyMas + " tyMenos=" + x.tyMenos + " tzMas=" + x.tzMas));
+      });
+      (c.desplazamientosImpuestos || []).forEach(function (x) {
+        var ref = (typeof BotonEntidad === "function") ? BotonEntidad("nodo", x.nodo, { onClick: function () { if (typeof nodoVentana === "function") nodoVentana(x.nodo); } }) : ("N" + x.nodo);
+        cargas.push(React.createElement("div", { key: "d" + x.nodo }, "Nodo ", ref, " Despl. dx=" + x.dx + " dy=" + x.dy + " dz=" + x.dz));
+      });
+      return React.createElement("div", { key: ci, style: { border: "1px solid rgba(128,128,128,0.3)", padding: "0.5rem", marginBottom: "0.5rem", background: (ci + 1 === casoActual) ? "rgba(59,130,246,0.15)" : "transparent" } },
+        React.createElement("div", { style: { fontWeight: "bold", marginBottom: "0.25rem" } }, "Caso " + (ci + 1) + (ci + 1 === casoActual ? " (actual)" : "")),
+        cargas.length ? cargas : React.createElement("p", null, "(sin cargas)")
+      );
+    });
+
+    return React.createElement("div", null,
+      React.createElement("div", { style: { display: "flex", gap: "0.5rem", marginBottom: "0.5rem" } },
+        React.createElement("button", { className: "button is-small is-primary", onClick: nuevoCaso }, "Nuevo caso"),
+        React.createElement("button", { className: "button is-small is-danger", onClick: eliminarCaso }, "Eliminar caso actual")
+      ),
+      React.createElement("div", { style: { marginBottom: "0.5rem" } },
+        React.createElement("label", null, "Caso actual: "),
+        React.createElement("select", { value: casoActual, onChange: function (e) { cambiarCaso(Number(e.target.value)); } },
+          (m.casosCarga || []).map(function (c, ci) { return React.createElement("option", { key: ci, value: ci + 1 }, "Caso " + (ci + 1)); })
+        )
+      ),
+      grupos
+    );
+  }
+
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; }); }
+  var pie = null;
+  if (typeof BarraBotonesVentana === "function") {
+    var label = (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar";
+    pie = BarraBotonesVentana([{ label: label, onClick: cerrar, className: "is-primary" }]);
+  }
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("Casos-carga") : "Casos de carga",
+    cuerpo: React.createElement(Body),
+    pie: pie,
+    onClose: cerrar
+  }));
   return true;
 }
 
