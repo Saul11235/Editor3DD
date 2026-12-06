@@ -35,11 +35,33 @@ function tieneModelo() {
   return !!modeloActual();
 }
 
+function cerrarVentanasAbiertas() {
+  if (typeof window === "undefined") return;
+  if (!window.__ventanaContainers) window.__ventanaContainers = [];
+  window.__ventanaContainers.forEach(function (c) {
+    try { if (c && c.parentNode) c.parentNode.removeChild(c); } catch (e) {}
+  });
+  window.__ventanaContainers = [];
+}
 function ventanaModelo(titulo, cuerpo) {
   if (typeof document === "undefined" || typeof ReactDOM === "undefined") return null;
+  cerrarVentanasAbiertas();
   var container = document.createElement("div");
+  container.className = "ventana-container";
   document.body.appendChild(container);
   var root = ReactDOM.createRoot(container);
+  if (typeof window !== "undefined") {
+    if (!window.__ventanaContainers) window.__ventanaContainers = [];
+    window.__ventanaContainers.push(container);
+  }
+
+  function cerrar() {
+    try { root.unmount(); } catch (e) {}
+    if (container.parentNode) container.parentNode.removeChild(container);
+    if (typeof window !== "undefined" && window.__ventanaContainers) {
+      window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; });
+    }
+  }
 
   function cerrar() {
     try { root.unmount(); } catch (e) {}
@@ -81,26 +103,73 @@ function resumenModelo() {
 
 function nuevoModeloCommand() {
   if (typeof crearModelo !== "function") return null;
-  var m = crearModelo("Nuevo modelo", "N,mm,ton");
-  agregarCasoCarga(m);
-  if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
-    Kernel.vars("ModeloEnMemoria", true);
-    Kernel.vars("NombreArchivo", "nuevo.3dd");
-    Kernel.vars("ModeloActual", m);
+  cerrarVentanasAbiertas();
+  var container = document.createElement("div");
+  container.className = "ventana-container";
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  if (typeof window !== "undefined") { if (!window.__ventanaContainers) window.__ventanaContainers = []; window.__ventanaContainers.push(container); }
+
+  function Body() {
+    var stT = React.useState("Nuevo modelo");
+    var titulo = stT[0]; var setTitulo = stT[1];
+    var stA = React.useState("nuevo.3dd");
+    var archivo = stA[0]; var setArchivo = stA[1];
+
+    function crear() {
+      var t = String(titulo || "").trim() || "Nuevo modelo";
+      var a = String(archivo || "").trim() || "nuevo.3dd";
+      var m = crearModelo(t, "N,mm,ton");
+      agregarCasoCarga(m);
+      if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
+        Kernel.vars("ModeloEnMemoria", true);
+        Kernel.vars("NombreArchivo", a);
+        Kernel.vars("ModeloActual", m);
+        Kernel.vars("VistaInicio", false);
+      }
+      marcarArchivoGuardado(a, "");
+      if (typeof window !== "undefined" && window.__visorCanvases) {
+        Object.keys(window.__visorCanvases).forEach(function (k) {
+          var cv = window.__visorCanvases[k];
+          if (!cv) return;
+          cv.rejillaActiva = true;
+          cv.vista = "ortogonal";
+          if (typeof cv._actualizarRoll === "function") { cv.roll = 0; cv._actualizarRoll(); }
+          if (cv._rejillaBtn) cv._rejillaBtn.textContent = "# ON";
+          if (typeof cv.renderizar === "function") cv.renderizar();
+        });
+      }
+      try { root.unmount(); } catch (e) {}
+      if (container.parentNode) container.parentNode.removeChild(container);
+      if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; });
+      if (typeof refresh === "function") refresh();
+    }
+
+    return React.createElement("div", null,
+      React.createElement("div", { style: { marginBottom: "0.5rem" } },
+        React.createElement("label", null, "Titulo del modelo: "),
+        React.createElement("input", { type: "text", value: titulo, onChange: function (e) { setTitulo(e.target.value); }, style: { width: "100%" } })
+      ),
+      React.createElement("div", { style: { marginBottom: "0.5rem" } },
+        React.createElement("label", null, "Nombre del archivo: "),
+        React.createElement("input", { type: "text", value: archivo, onChange: function (e) { setArchivo(e.target.value); }, style: { width: "100%" } })
+      ),
+      React.createElement("button", { className: "button is-small is-primary", onClick: crear }, "Crear")
+    );
   }
-  marcarArchivoGuardado("nuevo.3dd", "");
-  if (typeof window !== "undefined" && window.__visorCanvases) {
-    Object.keys(window.__visorCanvases).forEach(function (k) {
-      var cv = window.__visorCanvases[k];
-      if (!cv) return;
-      cv.rejillaActiva = true;
-      cv.vista = "ortogonal";
-      if (typeof cv._actualizarRoll === "function") { cv.roll = 0; cv._actualizarRoll(); }
-      if (cv._rejillaBtn) cv._rejillaBtn.textContent = "# ON";
-      if (typeof cv.renderizar === "function") cv.renderizar();
-    });
+
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; }); }
+  var pie = null;
+  if (typeof BarraBotonesVentana === "function") {
+    var label = (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar";
+    pie = BarraBotonesVentana([{ label: label, onClick: cerrar, className: "is-primary" }]);
   }
-  ventanaModelo((typeof getStr === "function") ? getStr("Nuevo") : "Nuevo", React.createElement("p", null, "Modelo creado en memoria."));
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("Nuevo") : "Nuevo",
+    cuerpo: React.createElement(Body),
+    pie: pie,
+    onClose: cerrar
+  }));
   return true;
 }
 
@@ -148,10 +217,13 @@ function verCodigo3ddCommand() {
 function tituloModeloCommand() {
   var m = modeloActual();
   if (!m) { ventanaModelo((typeof getStr === "function") ? getStr("Titulo-modelo") : "Titulo modelo", React.createElement("p", null, "No hay modelo en memoria.")); return false; }
+  cerrarVentanasAbiertas();
   var container = document.createElement("div");
+  container.className = "ventana-container";
   document.body.appendChild(container);
   var root = ReactDOM.createRoot(container);
-  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); }
+  if (typeof window !== "undefined") { if (!window.__ventanaContainers) window.__ventanaContainers = []; window.__ventanaContainers.push(container); }
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; }); }
   function TituloBody() {
     var st = React.useState(m.titulo || "");
     var val = st[0];
@@ -188,27 +260,829 @@ function tituloModeloCommand() {
 function unidadesModeloCommand() {
   var m = modeloActual();
   if (!m) { ventanaModelo((typeof getStr === "function") ? getStr("Unidades") : "Unidades", React.createElement("p", null, "No hay modelo en memoria.")); return false; }
-  var unidades = (typeof window !== "undefined") ? window.prompt("Unidades:", m.unidades) : null;
-  if (unidades === null) return false;
-  m.unidades = unidades;
-  marcarArchivoModificado();
-  ventanaModelo((typeof getStr === "function") ? getStr("Unidades") : "Unidades", React.createElement("p", null, "Unidades actualizadas: " + m.unidades));
+  var deducido = (typeof deducirUnidadesDelTitulo === "function") ? deducirUnidadesDelTitulo(m.titulo) : { adimensional: true, longitud: "", fuerza: "", masa: "" };
+
+  cerrarVentanasAbiertas();
+  var container = document.createElement("div");
+  container.className = "ventana-container";
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  if (typeof window !== "undefined") { if (!window.__ventanaContainers) window.__ventanaContainers = []; window.__ventanaContainers.push(container); }
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; }); }
+
+  function UnidadesBody() {
+    var stAdim = React.useState(deducido.adimensional);
+    var adim = stAdim[0]; var setAdim = stAdim[1];
+    var stL = React.useState(deducido.longitud || (typeof Kernel !== "undefined" && Kernel && Kernel.vars ? Kernel.vars("unidades-longitud") : "") || "");
+    var L = stL[0]; var setL = stL[1];
+    var stF = React.useState(deducido.fuerza || (typeof Kernel !== "undefined" && Kernel && Kernel.vars ? Kernel.vars("unidades-fuerza") : "") || "");
+    var F = stF[0]; var setF = stF[1];
+    var stM = React.useState(deducido.masa || (typeof Kernel !== "undefined" && Kernel && Kernel.vars ? Kernel.vars("unidades-masa") : "") || "");
+    var M = stM[0]; var setM = stM[1];
+
+    var optsL = (typeof get_unidades === "function") ? get_unidades("longitud") : [];
+    var optsF = (typeof get_unidades === "function") ? get_unidades("fuerza") : [];
+    var optsM = (typeof get_unidades === "function") ? get_unidades("masa") : [];
+
+    function makeSelect(val, setVal, opts) {
+      return React.createElement("select", { className: "input", value: val, disabled: adim, onChange: function (e) { setVal(e.target.value); } },
+        React.createElement("option", { value: "" }, "--"),
+        opts.map(function (u) { return React.createElement("option", { key: u, value: u }, u); })
+      );
+    }
+
+    function guardar() {
+      if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
+        Kernel.vars("unidades-adimensional", !!adim);
+        Kernel.vars("unidades-longitud", adim ? "" : L);
+        Kernel.vars("unidades-fuerza", adim ? "" : F);
+        Kernel.vars("unidades-masa", adim ? "" : M);
+      }
+      if (adim) { m.unidades = "adimensional"; }
+      else { m.unidades = [F, L, M].filter(function (x) { return !!x; }).join(","); }
+      marcarArchivoModificado();
+      cerrar();
+      ventanaModelo((typeof getStr === "function") ? getStr("Unidades") : "Unidades", React.createElement("p", null, "Unidades actualizadas: " + m.unidades));
+    }
+
+    function grabarTitulo() {
+      var unidades = adim ? "adimensional" : [F, L, M].filter(function (x) { return !!x; }).join(", ");
+      if (typeof grabarUnidadesEnTitulo === "function") {
+        m.titulo = grabarUnidadesEnTitulo(m.titulo, unidades);
+      } else {
+        m.titulo = m.titulo + " (" + unidades + ")";
+      }
+      marcarArchivoModificado();
+      cerrar();
+      ventanaModelo((typeof getStr === "function") ? getStr("Unidades") : "Unidades", React.createElement("p", null, "Titulo actualizado: " + m.titulo));
+    }
+
+    return React.createElement("div", null,
+      React.createElement("p", { style: { fontSize: "0.8rem", color: "#888", marginBottom: "0.5rem" } }, "Titulo: " + m.titulo),
+      React.createElement("p", { style: { fontSize: "0.8rem", color: "#888", marginBottom: "0.5rem" } }, "Deducido: " + (deducido.adimensional ? "adimensional" : [deducido.fuerza, deducido.longitud, deducido.masa].filter(Boolean).join(", "))),
+      React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" } },
+        React.createElement("input", { type: "checkbox", checked: !!adim, onChange: function (e) { setAdim(e.target.checked); } }),
+        React.createElement("span", null, "Adimensional")
+      ),
+      React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.5rem", marginBottom: "0.5rem" } },
+        React.createElement("div", null, React.createElement("label", null, "Fuerza"),
+          React.createElement("select", { className: "input", value: F, disabled: adim, onChange: function (e) { var v = e.target.value; setF(v); if (typeof defaultLongitud === "function") setL(defaultLongitud(v)); if (typeof defaultMasa === "function") setM(defaultMasa(v)); } },
+            React.createElement("option", { value: "" }, "--"),
+            optsF.map(function (u) { return React.createElement("option", { key: u, value: u }, u); })
+          )
+        ),
+        React.createElement("div", null, React.createElement("label", null, "Longitud"),
+          React.createElement("select", { className: "input", value: L, disabled: adim, onChange: function (e) { var v = e.target.value; setL(v); if (typeof defaultFuerza === "function") setF(defaultFuerza(v)); if (typeof defaultMasa === "function") setM(defaultMasa(F)); } },
+            React.createElement("option", { value: "" }, "--"),
+            optsL.map(function (u) { return React.createElement("option", { key: u, value: u }, u); })
+          )
+        ),
+        React.createElement("div", null, React.createElement("label", null, "Masa"),
+          React.createElement("select", { className: "input", value: M, disabled: adim, onChange: function (e) { setM(e.target.value); } },
+            React.createElement("option", { value: "" }, "--"),
+            optsM.map(function (u) { return React.createElement("option", { key: u, value: u }, u); })
+          )
+        )
+      ),
+      React.createElement("div", { style: { display: "flex", gap: "0.5rem" } },
+        React.createElement("button", { className: "button is-small is-primary", onClick: guardar }, "Guardar"),
+        React.createElement("button", { className: "button is-small", onClick: grabarTitulo }, "Grabar unidades en titulo")
+      )
+    );
+  }
+
+  var pie = null;
+  if (typeof BarraBotonesVentana === "function") {
+    var label = (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar";
+    pie = BarraBotonesVentana([{ label: label, onClick: cerrar, className: "is-primary" }]);
+  }
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("Unidades") : "Unidades",
+    cuerpo: React.createElement(UnidadesBody),
+    pie: pie,
+    onClose: cerrar
+  }));
+  return true;
+}
+
+function editarGrupoSeccion(grupo) {
+  var m = modeloActual();
+  if (!m) return false;
+  cerrarVentanasAbiertas();
+  var container = document.createElement("div");
+  container.className = "ventana-container";
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  if (typeof window !== "undefined") { if (!window.__ventanaContainers) window.__ventanaContainers = []; window.__ventanaContainers.push(container); }
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; }); }
+
+  function Body() {
+    var stTipo = React.useState("general");
+    var tipo = stTipo[0]; var setTipo = stTipo[1];
+    var stP = React.useState({ b: 0.2, h: 0.2, r: 0.1, Ro: 0.1, Ri: 0.05, d: 0.3, bw: 0.2, t: 0.02, w: 0.01 });
+    var P = stP[0]; var setP = stP[1];
+    var stProps = React.useState({ Ax: grupo.Ax, Asy: grupo.Asy, Asz: grupo.Asz, Jx: grupo.Jx, Iy: grupo.Iy, Iz: grupo.Iz });
+    var props = stProps[0]; var setProps = stProps[1];
+
+    function recalc() {
+      var sec = null;
+      if (tipo === "rectangular") sec = new SeccionRectangular(Number(P.b), Number(P.h));
+      else if (tipo === "cuadrada") sec = new SeccionCuadrada(Number(P.b));
+      else if (tipo === "circular") sec = new SeccionCircular(Number(P.r));
+      else if (tipo === "tubo circular") sec = new SeccionTuboCircular(Number(P.Ro), Number(P.Ri));
+      else if (tipo === "I") sec = new SeccionI(Number(P.d), Number(P.bw), Number(P.t), Number(P.w));
+      else if (tipo === "T") sec = new SeccionT(Number(P.d), Number(P.bw), Number(P.t), Number(P.w));
+      if (sec && typeof sec.getPropiedades === "function") {
+        setProps(sec.getPropiedades());
+      }
+    }
+
+    function guardar() {
+      var finalProps = (tipo === "general") ? props : null;
+      if (tipo !== "general") {
+        var sec = null;
+        if (tipo === "rectangular") sec = new SeccionRectangular(Number(P.b), Number(P.h));
+        else if (tipo === "cuadrada") sec = new SeccionCuadrada(Number(P.b));
+        else if (tipo === "circular") sec = new SeccionCircular(Number(P.r));
+        else if (tipo === "tubo circular") sec = new SeccionTuboCircular(Number(P.Ro), Number(P.Ri));
+        else if (tipo === "I") sec = new SeccionI(Number(P.d), Number(P.bw), Number(P.t), Number(P.w));
+        else if (tipo === "T") sec = new SeccionT(Number(P.d), Number(P.bw), Number(P.t), Number(P.w));
+        if (sec) finalProps = sec.getPropiedades();
+      }
+      if (!finalProps) return;
+      m.elementos.forEach(function (e) {
+        if (grupo.elementos.indexOf(e.id) >= 0) {
+          e.Ax = Number(finalProps.Ax);
+          e.Asy = Number(finalProps.Asy);
+          e.Asz = Number(finalProps.Asz);
+          e.Jx = Number(finalProps.Jx);
+          e.Iy = Number(finalProps.Iy);
+          e.Iz = Number(finalProps.Iz);
+        }
+      });
+      marcarArchivoModificado();
+      cerrar();
+      seccionesCommand();
+    }
+
+    var tipoOpts = ["general", "rectangular", "cuadrada", "circular", "tubo circular", "I", "T"];
+    return React.createElement("div", null,
+      React.createElement("p", { style: { fontSize: "0.8rem", marginBottom: "0.5rem" } }, "Elementos: " + grupo.elementos.join(", ")),
+      React.createElement("p", { style: { fontSize: "0.8rem", marginBottom: "0.5rem" } }, "Seccion reconocida: " + ((typeof reconstruirSeccion === "function" && reconstruirSeccion(grupo.Ax, grupo.Asy, grupo.Asz, grupo.Jx, grupo.Iy, grupo.Iz, 1e-6)) ? reconstruirSeccion(grupo.Ax, grupo.Asy, grupo.Asz, grupo.Jx, grupo.Iy, grupo.Iz, 1e-6).toString() : "Seccion general")),
+      React.createElement("div", { style: { marginBottom: "0.5rem" } },
+        React.createElement("label", null, "Tipo: "),
+        React.createElement("select", { value: tipo, onChange: function (e) { setTipo(e.target.value); } },
+          tipoOpts.map(function (t) { return React.createElement("option", { key: t, value: t }, t); })
+        ),
+        React.createElement("button", { className: "button is-small", onClick: recalc, style: { marginLeft: "0.5rem" } }, "Calcular")
+      ),
+      tipo !== "general" ? React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginBottom: "0.5rem" } },
+        (tipo === "rectangular" || tipo === "cuadrada" || tipo === "I" || tipo === "T") ? React.createElement("div", null, React.createElement("label", null, "b"), React.createElement("input", { type: "number", value: (tipo === "cuadrada" ? P.b : (tipo === "rectangular" ? P.b : P.bw)), onChange: function (e) { var v = e.target.value; if (tipo === "cuadrada" || tipo === "rectangular") setP(Object.assign({}, P, { b: v })); else setP(Object.assign({}, P, { bw: v })); } })) : null,
+        (tipo === "rectangular" || tipo === "I" || tipo === "T") ? React.createElement("div", null, React.createElement("label", null, "h/d"), React.createElement("input", { type: "number", value: (tipo === "rectangular" ? P.h : P.d), onChange: function (e) { var v = e.target.value; if (tipo === "rectangular") setP(Object.assign({}, P, { h: v })); else setP(Object.assign({}, P, { d: v })); } })) : null,
+        (tipo === "circular" || tipo === "tubo circular") ? React.createElement("div", null, React.createElement("label", null, "r/Ro"), React.createElement("input", { type: "number", value: (tipo === "circular" ? P.r : P.Ro), onChange: function (e) { var v = e.target.value; if (tipo === "circular") setP(Object.assign({}, P, { r: v })); else setP(Object.assign({}, P, { Ro: v })); } })) : null,
+        (tipo === "tubo circular") ? React.createElement("div", null, React.createElement("label", null, "Ri"), React.createElement("input", { type: "number", value: P.Ri, onChange: function (e) { setP(Object.assign({}, P, { Ri: e.target.value })); } })) : null,
+        (tipo === "I" || tipo === "T") ? React.createElement("div", null, React.createElement("label", null, "t"), React.createElement("input", { type: "number", value: P.t, onChange: function (e) { setP(Object.assign({}, P, { t: e.target.value })); } })) : null,
+        (tipo === "I" || tipo === "T") ? React.createElement("div", null, React.createElement("label", null, "w"), React.createElement("input", { type: "number", value: P.w, onChange: function (e) { setP(Object.assign({}, P, { w: e.target.value })); } })) : null
+      ) : null,
+      React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.5rem", marginBottom: "0.5rem" } },
+        React.createElement("div", null, React.createElement("label", null, "Ax"), React.createElement("input", { type: "number", value: props.Ax, disabled: tipo !== "general", onChange: function (e) { setProps(Object.assign({}, props, { Ax: e.target.value })); } })),
+        React.createElement("div", null, React.createElement("label", null, "Asy"), React.createElement("input", { type: "number", value: props.Asy, disabled: tipo !== "general", onChange: function (e) { setProps(Object.assign({}, props, { Asy: e.target.value })); } })),
+        React.createElement("div", null, React.createElement("label", null, "Asz"), React.createElement("input", { type: "number", value: props.Asz, disabled: tipo !== "general", onChange: function (e) { setProps(Object.assign({}, props, { Asz: e.target.value })); } })),
+        React.createElement("div", null, React.createElement("label", null, "Jx"), React.createElement("input", { type: "number", value: props.Jx, disabled: tipo !== "general", onChange: function (e) { setProps(Object.assign({}, props, { Jx: e.target.value })); } })),
+        React.createElement("div", null, React.createElement("label", null, "Iy"), React.createElement("input", { type: "number", value: props.Iy, disabled: tipo !== "general", onChange: function (e) { setProps(Object.assign({}, props, { Iy: e.target.value })); } })),
+        React.createElement("div", null, React.createElement("label", null, "Iz"), React.createElement("input", { type: "number", value: props.Iz, disabled: tipo !== "general", onChange: function (e) { setProps(Object.assign({}, props, { Iz: e.target.value })); } }))
+      ),
+      React.createElement("button", { className: "button is-small is-primary", onClick: guardar }, "Guardar")
+    );
+  }
+
+  var pie = null;
+  if (typeof BarraBotonesVentana === "function") {
+    var label = (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar";
+    pie = BarraBotonesVentana([{ label: label, onClick: cerrar, className: "is-primary" }]);
+  }
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("Secciones") : "Secciones",
+    cuerpo: React.createElement(Body),
+    pie: pie,
+    onClose: cerrar
+  }));
   return true;
 }
 
 function seccionesCommand() {
   var m = modeloActual();
   if (!m) { ventanaModelo((typeof getStr === "function") ? getStr("Secciones") : "Secciones", React.createElement("p", null, "No hay modelo en memoria.")); return false; }
-  var filas = m.elementos.map(function (e) { return [e.id, e.n1, e.n2, e.Ax, e.Asy, e.Asz, e.Jx, e.Iy, e.Iz]; });
-  ventanaModelo((typeof getStr === "function") ? getStr("Secciones") : "Secciones", tablaModelo(["Id", "N1", "N2", "Ax", "Asy", "Asz", "Jx", "Iy", "Iz"], filas));
+  var grupos = (typeof agruparElementosPorSeccion === "function") ? agruparElementosPorSeccion(m) : [];
+  if (!grupos.length) { ventanaModelo((typeof getStr === "function") ? getStr("Secciones") : "Secciones", React.createElement("p", null, "No hay elementos.")); return false; }
+
+  cerrarVentanasAbiertas();
+  var container = document.createElement("div");
+  container.className = "ventana-container";
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  if (typeof window !== "undefined") { if (!window.__ventanaContainers) window.__ventanaContainers = []; window.__ventanaContainers.push(container); }
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; }); }
+
+  function Body() {
+    return React.createElement("div", null,
+      grupos.map(function (g, i) {
+        var desc = "Ax=" + g.Ax + " Iy=" + g.Iy + " Iz=" + g.Iz;
+        var rec = (typeof reconstruirSeccion === "function") ? reconstruirSeccion(g.Ax, g.Asy, g.Asz, g.Jx, g.Iy, g.Iz, 1e-6) : false;
+        var tituloSec = rec ? rec.toString() : "Seccion general";
+        return React.createElement("div", { key: i, style: { padding: "0.35rem", borderBottom: "1px solid rgba(128,128,128,0.25)" } },
+          React.createElement("div", null, tituloSec),
+          React.createElement("div", null, desc),
+          React.createElement("div", { style: { fontSize: "0.8rem", color: "#888" } }, "Elementos: " + g.elementos.join(", ")),
+          React.createElement("button", { className: "button is-small", onClick: function () { editarGrupoSeccion(g); } }, "Editar")
+        );
+      })
+    );
+  }
+
+  var pie = null;
+  if (typeof BarraBotonesVentana === "function") {
+    var label = (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar";
+    pie = BarraBotonesVentana([{ label: label, onClick: cerrar, className: "is-primary" }]);
+  }
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("Secciones") : "Secciones",
+    cuerpo: React.createElement(Body),
+    pie: pie,
+    onClose: cerrar
+  }));
+  return true;
+}
+
+function editarGrupoMaterial(grupo) {
+  var m = modeloActual();
+  if (!m) return false;
+  cerrarVentanasAbiertas();
+  var container = document.createElement("div");
+  container.className = "ventana-container";
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  if (typeof window !== "undefined") { if (!window.__ventanaContainers) window.__ventanaContainers = []; window.__ventanaContainers.push(container); }
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; }); }
+
+  function Body() {
+    var stE = React.useState(grupo.E);
+    var E = stE[0]; var setE = stE[1];
+    var stG = React.useState(grupo.G);
+    var G = stG[0]; var setG = stG[1];
+    var stD = React.useState(grupo.densidad);
+    var D = stD[0]; var setD = stD[1];
+    var stMat = React.useState("");
+    var mat = stMat[0]; var setMat = stMat[1];
+
+    function aplicarMaterial(nombre) {
+      var matStd = (typeof get_material_estandar === "function") ? get_material_estandar(nombre) : null;
+      if (matStd) {
+        setE(matStd.E);
+        setG(matStd.G);
+        setD(matStd.densidad);
+      }
+      setMat(nombre);
+    }
+
+    function guardar() {
+      m.elementos.forEach(function (e) {
+        if (grupo.elementos.indexOf(e.id) >= 0) {
+          e.E = Number(E);
+          e.G = Number(G);
+          e.densidad = Number(D);
+        }
+      });
+      marcarArchivoModificado();
+      cerrar();
+      materialesCommand();
+    }
+
+    var mats = (typeof get_materiales_estandar === "function") ? get_materiales_estandar() : [];
+    return React.createElement("div", null,
+      React.createElement("p", { style: { fontSize: "0.8rem", marginBottom: "0.5rem" } }, "Elementos: " + grupo.elementos.join(", ")),
+      React.createElement("p", { style: { fontSize: "0.8rem", marginBottom: "0.5rem" } }, "Seccion reconocida: " + ((typeof reconstruirSeccion === "function" && reconstruirSeccion(grupo.Ax, grupo.Asy, grupo.Asz, grupo.Jx, grupo.Iy, grupo.Iz, 1e-6)) ? reconstruirSeccion(grupo.Ax, grupo.Asy, grupo.Asz, grupo.Jx, grupo.Iy, grupo.Iz, 1e-6).toString() : "Seccion general")),
+      React.createElement("div", { style: { marginBottom: "0.5rem" } },
+        React.createElement("label", null, "Material estandar: "),
+        React.createElement("select", { value: mat, onChange: function (e) { aplicarMaterial(e.target.value); } },
+          React.createElement("option", { value: "" }, "--"),
+          mats.map(function (mt) { return React.createElement("option", { key: mt.nombre, value: mt.nombre }, mt.nombre); })
+        )
+      ),
+      React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.5rem", marginBottom: "0.5rem" } },
+        React.createElement("div", null, React.createElement("label", null, "E"), React.createElement("input", { type: "number", value: E, onChange: function (e) { setE(e.target.value); } })),
+        React.createElement("div", null, React.createElement("label", null, "G"), React.createElement("input", { type: "number", value: G, onChange: function (e) { setG(e.target.value); } })),
+        React.createElement("div", null, React.createElement("label", null, "Densidad"), React.createElement("input", { type: "number", value: D, onChange: function (e) { setD(e.target.value); } }))
+      ),
+      React.createElement("button", { className: "button is-small is-primary", onClick: guardar }, "Guardar")
+    );
+  }
+
+  var pie = null;
+  if (typeof BarraBotonesVentana === "function") {
+    var label = (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar";
+    pie = BarraBotonesVentana([{ label: label, onClick: cerrar, className: "is-primary" }]);
+  }
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("Materiales") : "Materiales",
+    cuerpo: React.createElement(Body),
+    pie: pie,
+    onClose: cerrar
+  }));
   return true;
 }
 
 function materialesCommand() {
   var m = modeloActual();
   if (!m) { ventanaModelo((typeof getStr === "function") ? getStr("Materiales") : "Materiales", React.createElement("p", null, "No hay modelo en memoria.")); return false; }
-  var filas = m.elementos.map(function (e) { return [e.id, e.E, e.G, e.roll, e.densidad]; });
-  ventanaModelo((typeof getStr === "function") ? getStr("Materiales") : "Materiales", tablaModelo(["Id", "E", "G", "Roll", "Densidad"], filas));
+  var grupos = (typeof agruparElementosPorMaterial === "function") ? agruparElementosPorMaterial(m) : [];
+  if (!grupos.length) { ventanaModelo((typeof getStr === "function") ? getStr("Materiales") : "Materiales", React.createElement("p", null, "No hay elementos.")); return false; }
+
+  cerrarVentanasAbiertas();
+  var container = document.createElement("div");
+  container.className = "ventana-container";
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  if (typeof window !== "undefined") { if (!window.__ventanaContainers) window.__ventanaContainers = []; window.__ventanaContainers.push(container); }
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; }); }
+
+  function Body() {
+    return React.createElement("div", null,
+      grupos.map(function (g, i) {
+        return React.createElement("div", { key: i, style: { padding: "0.35rem", borderBottom: "1px solid rgba(128,128,128,0.25)" } },
+          React.createElement("div", null, "E=" + g.E + " G=" + g.G + " dens=" + g.densidad),
+          React.createElement("div", { style: { fontSize: "0.8rem", color: "#888" } }, "Elementos: " + g.elementos.join(", ")),
+          React.createElement("button", { className: "button is-small", onClick: function () { editarGrupoMaterial(g); } }, "Editar")
+        );
+      })
+    );
+  }
+
+  var pie = null;
+  if (typeof BarraBotonesVentana === "function") {
+    var label = (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar";
+    pie = BarraBotonesVentana([{ label: label, onClick: cerrar, className: "is-primary" }]);
+  }
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("Materiales") : "Materiales",
+    cuerpo: React.createElement(Body),
+    pie: pie,
+    onClose: cerrar
+  }));
+  return true;
+}
+
+function editarRestriccionesNodo(id) {
+  var m = modeloActual();
+  if (!m) return false;
+  var r = null;
+  (m.reacciones || []).forEach(function (rr) { if (rr.nodo === id) r = rr; });
+  if (!r) { r = { nodo: id, rx: 0, ry: 0, rz: 0, rxx: 0, ryy: 0, rzz: 0, seleccionado: false, seleccionado2: false }; m.reacciones.push(r); }
+
+  cerrarVentanasAbiertas();
+  var container = document.createElement("div");
+  container.className = "ventana-container";
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  if (typeof window !== "undefined") { if (!window.__ventanaContainers) window.__ventanaContainers = []; window.__ventanaContainers.push(container); }
+
+  function Body() {
+    var st = React.useState([r.rx, r.ry, r.rz, r.rxx, r.ryy, r.rzz]);
+    var vals = st[0]; var setVals = st[1];
+    function upd(i, v) { var next = vals.slice(); next[i] = v; setVals(next); }
+    function guardar() {
+      r.rx = Number(vals[0]); r.ry = Number(vals[1]); r.rz = Number(vals[2]);
+      r.rxx = Number(vals[3]); r.ryy = Number(vals[4]); r.rzz = Number(vals[5]);
+      marcarArchivoModificado();
+      try { root.unmount(); } catch (e) {}
+      if (container.parentNode) container.parentNode.removeChild(container);
+      if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; });
+      nodoVentana(id);
+    }
+    var labels = ["Rx", "Ry", "Rz", "Rxx", "Ryy", "Rzz"];
+    return React.createElement("div", null,
+      labels.map(function (lab, i) {
+        return React.createElement("div", { key: lab, style: { marginBottom: "0.4rem" } },
+          React.createElement("label", null, lab + ": "),
+          React.createElement("input", { type: "number", value: vals[i], onChange: function (e) { upd(i, e.target.value); } })
+        );
+      }),
+      React.createElement("button", { className: "button is-small is-primary", onClick: guardar }, "Guardar")
+    );
+  }
+
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; }); }
+  var pie = null;
+  if (typeof BarraBotonesVentana === "function") {
+    var label = (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar";
+    pie = BarraBotonesVentana([{ label: label, onClick: cerrar, className: "is-primary" }]);
+  }
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("Tabla-nodos") : "Restricciones nodo " + id,
+    cuerpo: React.createElement(Body),
+    pie: pie,
+    onClose: cerrar
+  }));
+  return true;
+}
+
+function agregarCargaNodoVentana(id) {
+  var m = modeloActual();
+  if (!m) return false;
+  var casoIdx = 0;
+  if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
+    var ca = Kernel.vars("Caso-actual");
+    if (typeof ca === "number" && ca > 0) casoIdx = ca - 1;
+  }
+  var caso = (m.casosCarga && m.casosCarga.length) ? (m.casosCarga[casoIdx] || m.casosCarga[0]) : null;
+  if (!caso) return false;
+
+  cerrarVentanasAbiertas();
+  var container = document.createElement("div");
+  container.className = "ventana-container";
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  if (typeof window !== "undefined") { if (!window.__ventanaContainers) window.__ventanaContainers = []; window.__ventanaContainers.push(container); }
+
+  function Body() {
+    var st = React.useState([0, 0, 0, 0, 0, 0]);
+    var vals = st[0]; var setVals = st[1];
+    function upd(i, v) { var next = vals.slice(); next[i] = v; setVals(next); }
+    function guardar() {
+      caso.nodosCargados.push({ nodo: id, fx: Number(vals[0]), fy: Number(vals[1]), fz: Number(vals[2]), mxx: Number(vals[3]), myy: Number(vals[4]), mzz: Number(vals[5]) });
+      marcarArchivoModificado();
+      try { root.unmount(); } catch (e) {}
+      if (container.parentNode) container.parentNode.removeChild(container);
+      if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; });
+      nodoVentana(id);
+    }
+    var labels = ["Fx", "Fy", "Fz", "Mx", "My", "Mz"];
+    return React.createElement("div", null,
+      labels.map(function (lab, i) {
+        return React.createElement("div", { key: lab, style: { marginBottom: "0.4rem" } },
+          React.createElement("label", null, lab + ": "),
+          React.createElement("input", { type: "number", value: vals[i], onChange: function (e) { upd(i, e.target.value); } })
+        );
+      }),
+      React.createElement("button", { className: "button is-small is-primary", onClick: guardar }, "Agregar")
+    );
+  }
+
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; }); }
+  var pie = null;
+  if (typeof BarraBotonesVentana === "function") {
+    var label = (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar";
+    pie = BarraBotonesVentana([{ label: label, onClick: cerrar, className: "is-primary" }]);
+  }
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("Tabla-nodos") : "Carga nodo " + id,
+    cuerpo: React.createElement(Body),
+    pie: pie,
+    onClose: cerrar
+  }));
+  return true;
+}
+
+function agregarCargaUniformeElementoVentana(id) {
+  var m = modeloActual();
+  if (!m) return false;
+  var casoIdx = 0;
+  if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
+    var ca = Kernel.vars("Caso-actual");
+    if (typeof ca === "number" && ca > 0) casoIdx = ca - 1;
+  }
+  var caso = (m.casosCarga && m.casosCarga.length) ? (m.casosCarga[casoIdx] || m.casosCarga[0]) : null;
+  if (!caso) return false;
+
+  cerrarVentanasAbiertas();
+  var container = document.createElement("div");
+  container.className = "ventana-container";
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  if (typeof window !== "undefined") { if (!window.__ventanaContainers) window.__ventanaContainers = []; window.__ventanaContainers.push(container); }
+
+  function Body() {
+    var st = React.useState([0, 0, 0]);
+    var vals = st[0]; var setVals = st[1];
+    function upd(i, v) { var next = vals.slice(); next[i] = v; setVals(next); }
+    function guardar() {
+      caso.cargasUniformes.push({ elemento: id, ux: Number(vals[0]), uy: Number(vals[1]), uz: Number(vals[2]) });
+      marcarArchivoModificado();
+      try { root.unmount(); } catch (e) {}
+      if (container.parentNode) container.parentNode.removeChild(container);
+      if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; });
+      elementoVentana(id);
+    }
+    var labels = ["ux", "uy", "uz"];
+    return React.createElement("div", null,
+      labels.map(function (lab, i) {
+        return React.createElement("div", { key: lab, style: { marginBottom: "0.4rem" } },
+          React.createElement("label", null, lab + ": "),
+          React.createElement("input", { type: "number", value: vals[i], onChange: function (e) { upd(i, e.target.value); } })
+        );
+      }),
+      React.createElement("button", { className: "button is-small is-primary", onClick: guardar }, "Agregar")
+    );
+  }
+
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; }); }
+  var pie = null;
+  if (typeof BarraBotonesVentana === "function") {
+    var label = (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar";
+    pie = BarraBotonesVentana([{ label: label, onClick: cerrar, className: "is-primary" }]);
+  }
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("Tabla-elementos") : "Carga elemento " + id,
+    cuerpo: React.createElement(Body),
+    pie: pie,
+    onClose: cerrar
+  }));
+  return true;
+}
+
+function nodoVentana(id) {
+  var m = modeloActual();
+  if (!m) return false;
+  var n = _nodo(m, id);
+  if (!n) return false;
+
+  cerrarVentanasAbiertas();
+  var container = document.createElement("div");
+  container.className = "ventana-container";
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  if (typeof window !== "undefined") { if (!window.__ventanaContainers) window.__ventanaContainers = []; window.__ventanaContainers.push(container); }
+
+  function Body() {
+    var stX = React.useState(n.x); var X = stX[0]; var setX = stX[1];
+    var stY = React.useState(n.y); var Y = stY[0]; var setY = stY[1];
+    var stZ = React.useState(n.z); var Z = stZ[0]; var setZ = stZ[1];
+    var stR = React.useState(n.r); var R = stR[0]; var setR = stR[1];
+
+    var elems = (m.elementos || []).filter(function (e) { return e.n1 === id || e.n2 === id; });
+    var restr = (m.reacciones || []).filter(function (r) { return r.nodo === id; });
+    var casoIdx = 0;
+    if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
+      var ca = Kernel.vars("Caso-actual");
+      if (typeof ca === "number" && ca > 0) casoIdx = ca - 1;
+    }
+    var caso = (m.casosCarga && m.casosCarga.length) ? (m.casosCarga[casoIdx] || m.casosCarga[0]) : null;
+    var cargasNodo = caso ? (caso.nodosCargados || []).filter(function (c) { return c.nodo === id; }) : [];
+
+    function guardar() {
+      n.x = Number(X); n.y = Number(Y); n.z = Number(Z); n.r = Number(R);
+      marcarArchivoModificado();
+      if (typeof window !== "undefined" && window.__visorCanvases) {
+        Object.keys(window.__visorCanvases).forEach(function (k) {
+          var cv = window.__visorCanvases[k];
+          if (cv && typeof cv.renderizar === "function") cv.renderizar();
+        });
+      }
+      if (typeof redibujarVisor === "function") redibujarVisor();
+      try { root.unmount(); } catch (e) {}
+      if (container.parentNode) container.parentNode.removeChild(container);
+      if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; });
+      nodoVentana(id);
+    }
+
+    return React.createElement("div", null,
+      React.createElement("p", null, "Nodo: " + id),
+      React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginBottom: "0.5rem" } },
+        React.createElement("div", null, React.createElement("label", null, "X"), React.createElement("input", { type: "number", value: X, onChange: function (e) { setX(e.target.value); } })),
+        React.createElement("div", null, React.createElement("label", null, "Y"), React.createElement("input", { type: "number", value: Y, onChange: function (e) { setY(e.target.value); } })),
+        React.createElement("div", null, React.createElement("label", null, "Z"), React.createElement("input", { type: "number", value: Z, onChange: function (e) { setZ(e.target.value); } })),
+        React.createElement("div", null, React.createElement("label", null, "R"), React.createElement("input", { type: "number", value: R, onChange: function (e) { setR(e.target.value); } }))
+      ),
+      React.createElement("button", { className: "button is-small is-primary", onClick: guardar }, "Guardar coordenadas"),
+      React.createElement("p", { style: { fontWeight: "bold", marginTop: "0.5rem" } }, "Elementos conectados:"),
+      React.createElement("div", null, elems.map(function (e) {
+        return (typeof BotonEntidad === "function") ? BotonEntidad("elemento", e.id, { onClick: function () { if (typeof elementoVentana === "function") elementoVentana(e.id); } }) : ("E" + e.id);
+      })),
+      React.createElement("p", { style: { fontWeight: "bold", marginTop: "0.5rem" } }, "Restricciones:"),
+      React.createElement("div", null, restr.length ? restr.map(function (r) { return React.createElement("p", null, "Rx=" + r.rx + " Ry=" + r.ry + " Rz=" + r.rz + " Rxx=" + r.rxx + " Ryy=" + r.ryy + " Rzz=" + r.rzz); }) : React.createElement("p", null, "(ninguna)")),
+      React.createElement("button", { className: "button is-small", onClick: function () { editarRestriccionesNodo(id); } }, "Editar restricciones"),
+      React.createElement("p", { style: { fontWeight: "bold", marginTop: "0.5rem" } }, "Cargas (caso " + (casoIdx + 1) + "):"),
+      React.createElement("div", null, cargasNodo.length ? cargasNodo.map(function (c) { return React.createElement("p", null, "Fx=" + c.fx + " Fy=" + c.fy + " Fz=" + c.fz + " Mx=" + c.mxx + " My=" + c.myy + " Mz=" + c.mzz); }) : React.createElement("p", null, "(ninguna)")),
+      React.createElement("button", { className: "button is-small", onClick: function () { agregarCargaNodoVentana(id); } }, "Agregar carga nodo")
+    );
+  }
+
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; }); }
+  var pie = null;
+  if (typeof BarraBotonesVentana === "function") {
+    var label = (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar";
+    pie = BarraBotonesVentana([{ label: label, onClick: cerrar, className: "is-primary" }]);
+  }
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("Tabla-nodos") : "Nodo " + id,
+    cuerpo: React.createElement(Body),
+    pie: pie,
+    onClose: cerrar
+  }));
+  return true;
+}
+
+function elementoVentana(id) {
+  var m = modeloActual();
+  if (!m) return false;
+  var e = _elemento(m, id);
+  if (!e) return false;
+  var n1 = _nodo(m, e.n1);
+  var n2 = _nodo(m, e.n2);
+
+  var casoIdx = 0;
+  if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") {
+    var ca = Kernel.vars("Caso-actual");
+    if (typeof ca === "number" && ca > 0) casoIdx = ca - 1;
+  }
+  var caso = (m.casosCarga && m.casosCarga.length) ? (m.casosCarga[casoIdx] || m.casosCarga[0]) : null;
+  var cargasElem = { uniformes: [], trapezoidales: [], puntuales: [] };
+  if (caso) {
+    (caso.cargasUniformes || []).forEach(function (c) { if (c.elemento === id) cargasElem.uniformes.push(c); });
+    (caso.cargasTrapezoidales || []).forEach(function (c) { if (c.elemento === id) cargasElem.trapezoidales.push(c); });
+    (caso.cargasPuntuales || []).forEach(function (c) { if (c.elemento === id) cargasElem.puntuales.push(c); });
+  }
+
+  var container = document.createElement("div");
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  function cerrar() { try { root.unmount(); } catch (ex) {} if (container.parentNode) container.parentNode.removeChild(container); }
+
+  function Body() {
+    var stSec = React.useState("");
+    var secSel = stSec[0]; var setSecSel = stSec[1];
+    var stMat = React.useState("");
+    var matSel = stMat[0]; var setMatSel = stMat[1];
+
+    function aplicarSeccion() {
+      if (secSel === "general") return;
+      var sec = null;
+      if (secSel === "rectangular") sec = new SeccionRectangular(0.2, 0.3);
+      // placeholder: keep values
+      if (sec) {
+        var pp = sec.getPropiedades();
+        e.Ax = pp.Ax; e.Asy = pp.Asy; e.Asz = pp.Asz; e.Jx = pp.Jx; e.Iy = pp.Iy; e.Iz = pp.Iz;
+        marcarArchivoModificado();
+      }
+    }
+    function aplicarMaterial() {
+      var mat = (typeof get_material_estandar === "function") ? get_material_estandar(matSel) : null;
+      if (mat) {
+        e.E = mat.E; e.G = mat.G; e.densidad = mat.densidad;
+        marcarArchivoModificado();
+      }
+    }
+
+    return React.createElement("div", null,
+      React.createElement("p", null, "Elemento: " + id),
+      React.createElement("p", null, "Nodos: "),
+      (typeof BotonEntidad === "function") ? BotonEntidad("nodo", e.n1, { onClick: function () { if (typeof nodoVentana === "function") nodoVentana(e.n1); } }) : ("N" + e.n1),
+      " ",
+      (typeof BotonEntidad === "function") ? BotonEntidad("nodo", e.n2, { onClick: function () { if (typeof nodoVentana === "function") nodoVentana(e.n2); } }) : ("N" + e.n2),
+      React.createElement("p", { style: { marginTop: "0.5rem" } }, "Ax=" + e.Ax + " Asy=" + e.Asy + " Asz=" + e.Asz + " Jx=" + e.Jx + " Iy=" + e.Iy + " Iz=" + e.Iz),
+      React.createElement("p", null, "E=" + e.E + " G=" + e.G + " densidad=" + e.densidad),
+      React.createElement("p", { style: { fontWeight: "bold", marginTop: "0.5rem" } }, "Seccion:"),
+      React.createElement("select", { value: secSel, onChange: function (ev) { setSecSel(ev.target.value); } },
+        React.createElement("option", { value: "" }, "--"),
+        React.createElement("option", { value: "general" }, "General"),
+        React.createElement("option", { value: "rectangular" }, "Rectangular"),
+        React.createElement("option", { value: "circular" }, "Circular"),
+        React.createElement("option", { value: "cuadrada" }, "Cuadrada")
+      ),
+      React.createElement("button", { className: "button is-small", onClick: aplicarSeccion, style: { marginLeft: "0.5rem" } }, "Aplicar seccion"),
+      React.createElement("p", { style: { fontWeight: "bold", marginTop: "0.5rem" } }, "Material:"),
+      React.createElement("select", { value: matSel, onChange: function (ev) { setMatSel(ev.target.value); } },
+        React.createElement("option", { value: "" }, "--"),
+        (typeof get_materiales_estandar === "function" ? get_materiales_estandar() : []).map(function (mt) { return React.createElement("option", { key: mt.nombre, value: mt.nombre }, mt.nombre); })
+      ),
+      React.createElement("button", { className: "button is-small", onClick: aplicarMaterial, style: { marginLeft: "0.5rem" } }, "Aplicar material"),
+      React.createElement("button", { className: "button is-small", onClick: function () { agregarCargaUniformeElementoVentana(id); }, style: { marginLeft: "0.5rem" } }, "Agregar carga uniforme"),
+      React.createElement("p", { style: { fontWeight: "bold", marginTop: "0.5rem" } }, "Cargas (caso " + (casoIdx + 1) + "):"),
+      React.createElement("div", null,
+        cargasElem.uniformes.length ? cargasElem.uniformes.map(function (c, i) { return React.createElement("p", { key: "u" + i }, "Uniforme ux=" + c.ux + " uy=" + c.uy + " uz=" + c.uz); }) : React.createElement("p", null, "(ninguna carga uniforme)"),
+        cargasElem.trapezoidales.length ? cargasElem.trapezoidales.map(function (c, i) { return React.createElement("p", { key: "t" + i }, "Trapezoidal"); }) : null,
+        cargasElem.puntuales.length ? cargasElem.puntuales.map(function (c, i) { return React.createElement("p", { key: "p" + i }, "Puntual px=" + c.px + " py=" + c.py + " pz=" + c.pz); }) : null
+      )
+    );
+  }
+
+  var pie = null;
+  if (typeof BarraBotonesVentana === "function") {
+    var label = (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar";
+    pie = BarraBotonesVentana([{ label: label, onClick: cerrar, className: "is-primary" }]);
+  }
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("Tabla-elementos") : "Elemento " + id,
+    cuerpo: React.createElement(Body),
+    pie: pie,
+    onClose: cerrar
+  }));
+  return true;
+}
+
+function renumerarModelo(m) {
+  if (!m) return;
+  // Renumerar nodos secuencialmente desde 1.
+  var mapa = {};
+  (m.nodos || []).forEach(function (n, i) {
+    mapa[n.id] = i + 1;
+    n.id = i + 1;
+  });
+  // Actualizar referencias en elementos.
+  (m.elementos || []).forEach(function (e) {
+    if (mapa[e.n1] !== undefined) e.n1 = mapa[e.n1];
+    if (mapa[e.n2] !== undefined) e.n2 = mapa[e.n2];
+  });
+  // Actualizar reacciones.
+  (m.reacciones || []).forEach(function (r) {
+    if (mapa[r.nodo] !== undefined) r.nodo = mapa[r.nodo];
+  });
+  (m.casosCarga || []).forEach(function (c) {
+    (c.nodosCargados || []).forEach(function (x) {
+      if (mapa[x.nodo] !== undefined) x.nodo = mapa[x.nodo];
+    });
+  });
+  // Renumerar elementos secuencialmente desde 1.
+  (m.elementos || []).forEach(function (e, i) { e.id = i + 1; });
+  // Renumerar reacciones? Mantener por nodo.
+}
+
+function eliminarNodo(id) {
+  var m = modeloActual();
+  if (!m) return false;
+  m.nodos = (m.nodos || []).filter(function (n) { return n.id !== id; });
+  m.elementos = (m.elementos || []).filter(function (e) { return e.n1 !== id && e.n2 !== id; });
+  m.reacciones = (m.reacciones || []).filter(function (r) { return r.nodo !== id; });
+  (m.casosCarga || []).forEach(function (c) {
+    c.nodosCargados = (c.nodosCargados || []).filter(function (x) { return x.nodo !== id; });
+  });
+  renumerarModelo(m);
+  marcarArchivoModificado();
+  if (typeof window !== "undefined" && window.__visorCanvases) {
+    Object.keys(window.__visorCanvases).forEach(function (k) {
+      var cv = window.__visorCanvases[k];
+      if (cv && typeof cv.renderizar === "function") cv.renderizar();
+    });
+  }
+  if (typeof redibujarVisor === "function") redibujarVisor();
+  if (typeof refresh === "function") refresh();
+  tablaNodosCommand();
+  return true;
+}
+
+function crearNodoVentana() {
+  var m = modeloActual();
+  if (!m) return false;
+  cerrarVentanasAbiertas();
+  var container = document.createElement("div");
+  container.className = "ventana-container";
+  document.body.appendChild(container);
+  var root = ReactDOM.createRoot(container);
+  if (typeof window !== "undefined") { if (!window.__ventanaContainers) window.__ventanaContainers = []; window.__ventanaContainers.push(container); }
+
+  function Body() {
+    var stX = React.useState(0); var X = stX[0]; var setX = stX[1];
+    var stY = React.useState(0); var Y = stY[0]; var setY = stY[1];
+    var stZ = React.useState(0); var Z = stZ[0]; var setZ = stZ[1];
+    var stR = React.useState(0); var R = stR[0]; var setR = stR[1];
+    function crear() {
+      if (typeof agregarNodo === "function") {
+        agregarNodo(m, Number(X), Number(Y), Number(Z), Number(R));
+        marcarArchivoModificado();
+        if (typeof window !== "undefined" && window.__visorCanvases) {
+          Object.keys(window.__visorCanvases).forEach(function (k) {
+            var cv = window.__visorCanvases[k];
+            if (cv && typeof cv.renderizar === "function") cv.renderizar();
+          });
+        }
+        if (typeof redibujarVisor === "function") redibujarVisor();
+      }
+      try { root.unmount(); } catch (e) {}
+      if (container.parentNode) container.parentNode.removeChild(container);
+      if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; });
+      tablaNodosCommand();
+    }
+    return React.createElement("div", null,
+      React.createElement("div", { style: { marginBottom: "0.4rem" } }, React.createElement("label", null, "X: "), React.createElement("input", { type: "number", value: X, onChange: function (e) { setX(e.target.value); } })),
+      React.createElement("div", { style: { marginBottom: "0.4rem" } }, React.createElement("label", null, "Y: "), React.createElement("input", { type: "number", value: Y, onChange: function (e) { setY(e.target.value); } })),
+      React.createElement("div", { style: { marginBottom: "0.4rem" } }, React.createElement("label", null, "Z: "), React.createElement("input", { type: "number", value: Z, onChange: function (e) { setZ(e.target.value); } })),
+      React.createElement("div", { style: { marginBottom: "0.4rem" } }, React.createElement("label", null, "R: "), React.createElement("input", { type: "number", value: R, onChange: function (e) { setR(e.target.value); } })),
+      React.createElement("button", { className: "button is-small is-primary", onClick: crear }, "Crear")
+    );
+  }
+
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; }); }
+  var pie = null;
+  if (typeof BarraBotonesVentana === "function") {
+    var label = (typeof getStr === "function") ? getStr("Cerrar") : "Cerrar";
+    pie = BarraBotonesVentana([{ label: label, onClick: cerrar, className: "is-primary" }]);
+  }
+  root.render(Ventana({
+    titulo: (typeof getStr === "function") ? getStr("Tabla-nodos") : "Crear nodo",
+    cuerpo: React.createElement(Body),
+    pie: pie,
+    onClose: cerrar
+  }));
   return true;
 }
 
@@ -220,10 +1094,15 @@ function tablaNodosCommand() {
     if (r.rx || r.ry || r.rz || r.rxx || r.ryy || r.rzz) restricted[r.nodo] = true;
   });
   var filas = m.nodos.map(function (n) {
-    var boton = (typeof BotonEntidad === "function") ? BotonEntidad("nodo", n.id, { restringido: !!restricted[n.id] }) : n.id;
-    return [boton, n.x, n.y, n.z, n.r, n.seleccionado ? "Si" : "No"];
+    var boton = (typeof BotonEntidad === "function") ? BotonEntidad("nodo", n.id, { restringido: !!restricted[n.id], onClick: function () { if (typeof nodoVentana === "function") nodoVentana(n.id); } }) : n.id;
+    var elim = React.createElement("button", { className: "button is-small is-danger", onClick: function () { eliminarNodo(n.id); } }, "X");
+    return [boton, n.x, n.y, n.z, n.r, n.seleccionado ? "Si" : "No", elim];
   });
-  ventanaModelo((typeof getStr === "function") ? getStr("Tabla-nodos") : "Tabla de nodos", tablaModelo(["Nodo", "X", "Y", "Z", "R", "Sel"], filas));
+  var cuerpo = React.createElement("div", null,
+    React.createElement("button", { className: "button is-small is-primary", onClick: function () { crearNodoVentana(); }, style: { marginBottom: "0.5rem" } }, "Crear nodo"),
+    tablaModelo(["Nodo", "X", "Y", "Z", "R", "Sel", "Elim"], filas)
+  );
+  ventanaModelo((typeof getStr === "function") ? getStr("Tabla-nodos") : "Tabla de nodos", cuerpo);
   return true;
 }
 
@@ -231,7 +1110,7 @@ function tablaElementosCommand() {
   var m = modeloActual();
   if (!m) { ventanaModelo((typeof getStr === "function") ? getStr("Tabla-elementos") : "Tabla de elementos", React.createElement("p", null, "No hay modelo en memoria.")); return false; }
   var filas = m.elementos.map(function (e) {
-    var boton = (typeof BotonEntidad === "function") ? BotonEntidad("elemento", e.id) : e.id;
+    var boton = (typeof BotonEntidad === "function") ? BotonEntidad("elemento", e.id, { onClick: function () { if (typeof elementoVentana === "function") elementoVentana(e.id); } }) : e.id;
     return [boton, e.n1, e.n2, e.Ax, e.E, e.seleccionado ? "Si" : "No"];
   });
   ventanaModelo((typeof getStr === "function") ? getStr("Tabla-elementos") : "Tabla de elementos", tablaModelo(["Elemento", "N1", "N2", "Ax", "E", "Sel"], filas));
@@ -402,10 +1281,13 @@ function ejecutarAnalisisCommand() {
 }
 
 function modosCommand() {
+  cerrarVentanasAbiertas();
   var container = document.createElement("div");
+  container.className = "ventana-container";
   document.body.appendChild(container);
   var root = ReactDOM.createRoot(container);
-  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); }
+  if (typeof window !== "undefined") { if (!window.__ventanaContainers) window.__ventanaContainers = []; window.__ventanaContainers.push(container); }
+  function cerrar() { try { root.unmount(); } catch (e) {} if (container.parentNode) container.parentNode.removeChild(container); if (typeof window !== "undefined" && window.__ventanaContainers) window.__ventanaContainers = window.__ventanaContainers.filter(function (c) { return c !== container; }); }
 
   var actual = (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") ? (Kernel.vars("Modo-actual") || 1) : 1;
 

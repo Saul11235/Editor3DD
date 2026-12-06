@@ -84,17 +84,21 @@ function crearWidgetGizmo2D(canvas2) {
   cont.appendChild(rowZoom);
 
   var btnRef = mkBtn("Referencia", function () {
-    panelDerechoVisible = !panelDerechoVisible;
+    if (typeof window === "undefined") return;
+    window.__panelDerechoVisible = (typeof window.__panelDerechoVisible === "undefined") ? true : window.__panelDerechoVisible;
+    window.__panelDerechoVisible = !window.__panelDerechoVisible;
+    var panelDerechoVisible = window.__panelDerechoVisible;
+    var canvases = window.__visorCanvases || {};
+    var refs = window.__visorRefs || {};
     var vrWrap = (canvases.vr && canvases.vr.wrapper) ? canvases.vr.wrapper : null;
-    var divNode = (typeof window !== "undefined" && window.__visorRefs) ? window.__visorRefs.divider : null;
-    if (vrWrap) vrWrap.parentElement.style.display = panelDerechoVisible ? "" : "none";
+    var divNode = refs.divider || null;
+    if (vrWrap && vrWrap.parentElement) vrWrap.parentElement.style.display = panelDerechoVisible ? "" : "none";
     if (divNode) divNode.style.display = panelDerechoVisible ? "" : "none";
     if (panelDerechoVisible) {
       if (refs.v2 && refs.vr) { refs.v2.style.flex = "1"; refs.vr.style.flex = "1"; }
       if (typeof Kernel !== "undefined" && Kernel && typeof Kernel.vars === "function") Kernel.vars("visor-2d-panel", 0.5);
       if (canvases.vr) canvases.vr.redimensionar();
     } else {
-      // Panel izquierdo ocupa todo el ancho.
       if (refs.v2) refs.v2.style.flex = "1 1 100%";
     }
     if (canvases.v2) canvases.v2.redimensionar();

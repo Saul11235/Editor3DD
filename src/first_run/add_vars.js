@@ -35,6 +35,10 @@ function add_vars() {
   nueva_var("Modo-actual", 1);
   nueva_var("Caso-actual", 1);
   nueva_var("visor-2d-panel", 0.5);
+  nueva_var("unidades-adimensional", true);
+  nueva_var("unidades-longitud", "");
+  nueva_var("unidades-fuerza", "");
+  nueva_var("unidades-masa", "");
 
   return true;
 }

@@ -310,10 +310,7 @@ function Visor() {
         });
       }
     } else if (!mostrarPlano) {
-      var s = 1;
-      var verts = [[-s, -s, -s], [s, -s, -s], [s, s, -s], [-s, s, -s], [-s, -s, s], [s, -s, s], [s, s, s], [-s, s, s]];
-      var edges = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
-      edges.forEach(function (e) { canvas.agregarLinea(verts[e[0]], verts[e[1]]); });
+      // Modelo en blanco: no dibujar cubo de ejemplo.
     }
     canvas.renderizar();
   }

@@ -1163,3 +1163,45 @@ if (typeof module !== "undefined" && module.exports) {
     ejecutarFrame3DD: ejecutarFrame3DD,
   };
 }
+
+
+function agruparElementosPorMaterial(modelo) {
+  modelo = modeloActualEstructura(modelo);
+  if (!modelo || !modelo.elementos) return [];
+  var grupos = {};
+  modelo.elementos.forEach(function (e) {
+    var key = (e.E || 0) + "|" + (e.G || 0) + "|" + (e.densidad || 0) + "|" + (e.roll || 0);
+    if (!grupos[key]) {
+      grupos[key] = { E: e.E, G: e.G, densidad: e.densidad, roll: e.roll, elementos: [] };
+    }
+    grupos[key].elementos.push(e.id);
+  });
+  var res = [];
+  Object.keys(grupos).forEach(function (k) { res.push(grupos[k]); });
+  return res;
+}
+
+if (typeof window !== "undefined") {
+  window.agruparElementosPorMaterial = agruparElementosPorMaterial;
+}
+
+
+function agruparElementosPorSeccion(modelo) {
+  modelo = modeloActualEstructura(modelo);
+  if (!modelo || !modelo.elementos) return [];
+  var grupos = {};
+  modelo.elementos.forEach(function (e) {
+    var key = (e.Ax || 0) + "|" + (e.Asy || 0) + "|" + (e.Asz || 0) + "|" + (e.Jx || 0) + "|" + (e.Iy || 0) + "|" + (e.Iz || 0);
+    if (!grupos[key]) {
+      grupos[key] = { Ax: e.Ax, Asy: e.Asy, Asz: e.Asz, Jx: e.Jx, Iy: e.Iy, Iz: e.Iz, elementos: [] };
+    }
+    grupos[key].elementos.push(e.id);
+  });
+  var res = [];
+  Object.keys(grupos).forEach(function (k) { res.push(grupos[k]); });
+  return res;
+}
+
+if (typeof window !== "undefined") {
+  window.agruparElementosPorSeccion = agruparElementosPorSeccion;
+}
